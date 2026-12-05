@@ -65,6 +65,11 @@ PATTERNS: dict[str, tuple[str, str]] = {
         "chose from recent outcomes.",
         "No action is needed.",
     ),
+    "captured_first_time_held": (
+        "The payment was approved and captured on the first attempt, on the processor that Relay chose because the "
+        "other processor was on hold.",
+        "No action is needed.",
+    ),
     "captured_first_time": (
         "The payment was approved and captured on the first attempt.",
         "No action is needed.",
@@ -212,6 +217,8 @@ def explain(events: Sequence[ExplainEvent | Mapping[str, Any]]) -> Explanation:
         if captured:
             routes = of_type(EventType.PAYMENT_ROUTED)
             first_route = routes[0] if routes else None
+            if first_route and first_route.reason == RoutedReason.HELD.value:
+                return _make("captured_first_time_held", first_route, captured)
             if first_route and first_route.reason == RoutedReason.ADAPTIVE.value:
                 return _make("captured_first_time_adaptive", first_route, captured)
             return _make("captured_first_time", captured)

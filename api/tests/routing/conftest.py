@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.models import PaymentEvent
 from app.services.transitions import create_payment
 from app.worker.processor import ProcessorClient
-from tests.services.conftest import clean_tables, correlation, engine, factory, payment_id  # noqa: F401
+from tests.services.conftest import clean_holds, clean_tables, correlation, engine, factory, payment_id  # noqa: F401
 from tests.worker.conftest import redis_client  # noqa: F401
 
 Answer = tuple[int, dict[str, Any]] | str

@@ -64,7 +64,7 @@ The append-only history and the transactional outbox ([ADR-0003](../decisions/00
 | `type` | `text` | no | One of the event types below (`CHECK`) |
 | `from_status`, `to_status` | `text` | yes | `to_status` set for every state change; `from_status` set for every state change except `payment.received`; both null for other events: `CHECK (to_status IS NOT NULL OR from_status IS NULL)` |
 | `processor` | `char(1)` | yes | `CHECK (processor IN ('A','B'))`; required on `payment.routed`, `payment.failed` and `attempt.*` events: `CHECK (type NOT IN ('payment.routed','payment.failed','attempt.authorize_result','attempt.capture_result','attempt.late_result') OR processor IS NOT NULL)`, because processor health counts by it |
-| `reason` | `text` | yes | One of the decided values in "Reason values" below: `CHECK (reason IS NULL OR reason IN ('initial','failover','retry','static','adaptive','insufficient_funds','do_not_honor','card_expired','timeout','outage','capture_failed','stale_attempt','after_timeout'))`; which value fits which event type is enforced by the shared enum in code (REL-14) |
+| `reason` | `text` | yes | One of the decided values in "Reason values" below: `CHECK (reason IS NULL OR reason IN ('initial','failover','retry','static','adaptive','held','insufficient_funds','do_not_honor','card_expired','timeout','outage','capture_failed','stale_attempt','after_timeout'))`; which value fits which event type is enforced by the shared enum in code (REL-14) |
 | `data` | `jsonb` | no | Default `'{}'` |
 | `correlation_id` | `varchar(64)` | no | |
 | `occurred_at` | `timestamptz` | no | Default `now()` |
@@ -82,7 +82,7 @@ Event types:
 | Type | State change | Written by | Triggers |
 |---|---|---|---|
 | `payment.received` | none to `received` | api | worker (`processing`) |
-| `payment.routed` | to `routed` (attempt 1, or 2 on retry); `reason` is `initial`, `failover`, `retry`, `static` or `adaptive` | worker | - |
+| `payment.routed` | to `routed` (attempt 1, or 2 on retry); `reason` is `initial`, `failover`, `retry`, `static`, `adaptive` or `held` | worker | - |
 | `attempt.authorize_result` | none; `data` has `result`, `latency_ms` | worker | - |
 | `payment.authorized` | `routed` to `authorized` | worker | - |
 | `attempt.capture_result` | none; `data` has `result`, `latency_ms` | worker | - |
@@ -103,7 +103,7 @@ Reason values (decided list, [ADR-0012](../decisions/0012-phase-1-review-decisio
 
 | Event type | Allowed `reason` |
 |---|---|
-| `payment.routed` | `initial`, `failover`, `retry`, `static`, `adaptive` |
+| `payment.routed` | `initial`, `failover`, `retry`, `static`, `adaptive`, `held` |
 | `payment.declined` | `insufficient_funds`, `do_not_honor`, `card_expired` |
 | `payment.failed` | `timeout`, `outage`, `capture_failed` |
 | `attempt.authorize_result` | null when approved; a decline reason when declined; `timeout` or `outage` when the call failed |
@@ -295,6 +295,86 @@ The per-attempt log (REL-39): one row per attempt of a delivery, so every attemp
 
 The consumer's bookkeeping (REL-39): a single row (`id = 1`, enforced by a `CHECK`) holding `last_event_id bigint`, the highest event id the `webhooks` consumer has applied. It is updated in the same transaction as the deliveries it stores (`GREATEST` of the old and the new id), and the stream entry is acknowledged after the commit. Unlike `incident_detector_state` it is never used to skip an entry: the stream is not strictly ordered by event id, so skipping a lower id could lose a delivery; the unique key above is what makes a repeat harmless.
 
+### `agent_runs`
+
+One run of the operations agent per incident (REL-69; design in [ops-agent.md](ops-agent.md)). Written by `app.agent.store`; read by `GET /agent/runs`.
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | `uuid` | no | Primary key |
+| `incident_id` | `uuid` | no | Foreign key to `incidents.id` with `ON DELETE CASCADE`; `UNIQUE` (`uq_agent_runs_incident_id`), so an incident has at most one run |
+| `status` | `text` | no | `running`, `waiting`, `completed` or `failed`. In progress: `running`, `waiting`. Final: `completed`, `failed` |
+| `attempt` | `integer` | no | Default 1; `CHECK (attempt >= 1)`; raised by one when an abandoned run is claimed again |
+| `lease_expires_at` | `timestamptz` | yes | The lease of a `running` run; null while unclaimed or `waiting` |
+| `severity` | `text` | yes | `SEV1`, `SEV2` or `SEV3`, once classified |
+| `cause` | `text` | yes | `outage`, `timeouts`, `mixed` or `none`, once classified |
+| `confidence` | `text` | yes | `high`, `medium` or `low` |
+| `started_at` | `timestamptz` | no | Default `now()` |
+| `finished_at` | `timestamptz` | yes | `CHECK ((status IN ('completed','failed')) = (finished_at IS NOT NULL))`: set exactly when the run is final |
+
+- Indexes `(started_at DESC)` (the list) and `(status)`.
+- `create_run_if_absent` inserts with `ON CONFLICT (incident_id) DO NOTHING`, so two agents or a repeated poll never create a second run; a new run is `running` with no lease, ready to be claimed.
+
+### `agent_steps`
+
+The append-only record of what the agent saw, decided and did (REL-69). Every write names the run's `attempt` and goes through `app.agent.store.append_step`, which locks the run row, refuses a stale attempt and allocates `seq` as the highest plus one.
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | `bigint` | no | `GENERATED ALWAYS AS IDENTITY`, primary key |
+| `run_id` | `uuid` | no | Foreign key to `agent_runs.id` with `ON DELETE CASCADE` |
+| `seq` | `integer` | no | Order within the run; `UNIQUE (run_id, seq)` |
+| `attempt` | `integer` | no | `CHECK (attempt >= 1)` |
+| `kind` | `text` | no | `detect`, `gather`, `classify`, `recommend`, `decision`, `action_result` or `note` |
+| `inputs`, `output` | `jsonb` | no | Default `{}`; the facts used (never a payment description) and the result |
+| `rationale` | `text` | no | Shown to the viewer |
+| `source` | `text` | no | `rules` or `model` |
+| `model` | `text` | yes | `CHECK ((source = 'model') = (model IS NOT NULL))` |
+| `fallback_reason` | `text` | yes | Why the rules answer was used |
+| `confidence` | `text` | yes | `high`, `medium` or `low` |
+| `duration_ms` | `integer` | no | Default 0; `CHECK (duration_ms >= 0)` |
+| `created_at` | `timestamptz` | no | Default `now()` |
+
+- Append-only trigger `agent_steps_append_only` (`BEFORE UPDATE OR DELETE`): every `UPDATE` is rejected, and so is a `DELETE` while the run still exists. When the run is being deleted (directly, by retention, or through its incident) the cascade deletes the steps, and the trigger lets that through because the run row is already gone; `TRUNCATE` does not fire row triggers, which is how the demo reset empties the table.
+
+### `agent_actions`
+
+An action the agent proposed (REL-69 stores it; REL-71 decides and executes it, `app.agent.actions`).
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | `uuid` | no | Primary key |
+| `run_id` | `uuid` | no | Foreign key to `agent_runs.id` with `ON DELETE CASCADE`; index `(run_id)` |
+| `kind` | `text` | no | `triage_incident`, `hold_processor`, `redrive_payments` or `resolve_incident` |
+| `params` | `jsonb` | no | Default `{}` |
+| `status` | `text` | no | `pending`, `executed`, `failed`, `rejected` or `expired`. In progress: `pending`. Final: the other four |
+| `rationale` | `text` | no | |
+| `confidence` | `text` | no | `high`, `medium` or `low` |
+| `proposed_at`, `expires_at` | `timestamptz` | no | `proposed_at` defaults to `now()` |
+| `decided_at`, `executed_at` | `timestamptz` | yes | |
+| `decided_by`, `decision_reason` | `text` | yes | |
+| `result` | `jsonb` | yes | What the effect did, or `{"error": ...}` when it failed |
+| `model_wording` | `text` | yes | REL-71 (migration 0010): the model's reasoning, kept apart from `rationale` (always the rules sentence) and stored only when the fact check found no contradiction ([ADR-0019](../decisions/0019-phase-6-operations-agent.md) decision 8) |
+
+- Partial unique index `(run_id) WHERE status = 'pending'`: at most one pending action per run.
+
+### `routing_holds`
+
+A traffic hold started by an approved `hold_processor` action (REL-71, migration 0010; design in [ops-agent.md](ops-agent.md)). Read in the router's own session, so no process keeps state.
+
+| Column | Type | Null | Rule |
+|---|---|---|---|
+| `id` | `uuid` | no | Primary key |
+| `processor` | `text` | no | `CHECK IN ('A','B')` |
+| `starts_at`, `ends_at` | `timestamptz` | no | `CHECK (ends_at > starts_at AND ends_at <= starts_at + interval '60 minutes')` |
+| `lifted_at`, `lifted_by` | `timestamptz`, `text` | yes | Set when lifted early, or by the agent loop when the hold ended by time (`lifted_by` `expired`, `lifted_at = ends_at`) |
+| `action_id` | `uuid` | yes | Foreign key to `agent_actions.id` with `ON DELETE SET NULL` |
+| `created_at` | `timestamptz` | no | Default `now()` |
+
+- Unique index `uq_routing_holds_active` on the constant `(true)` `WHERE lifted_at IS NULL`: at most one open hold. `now()` cannot be in an index predicate, so "active" is not the index: a hold is *open* until it is lifted or closed, and *active* while it is open and `ends_at > now()`. The agent loop closes ended holds each poll, and the hold action closes any ended one before it inserts a new hold, so a stopped agent never blocks a new hold; routing and the lift endpoint use the active rule, so an ended-but-open hold has no effect.
+- The routed reason `held` (data-model "Reason values"): a payment routed to a processor because the other one was held.
+- The demo reset truncates it with the other tables.
+
 ## Valkey (Redis-compatible stream server)
 
 Valkey 9.1.2 replaces Redis 7 ([ADR-0012](../decisions/0012-phase-1-review-decisions.md)); the protocol, redis-py, the compose service name `redis` and the `REDIS_URL` variables stay the same. Its data lives in the `valkeydata` volume, because Valkey cannot read data written by Redis 7.4.
@@ -315,6 +395,7 @@ Stream entries carry ids, not payment data; consumers read the current state fro
 - `payments`, `payment_events`, `payment_explanations`, `incidents`, `incident_detector_state` and `webhook_subscriptions`: kept (synthetic data). A documented reset command empties them before each demo run (REL-30) with `TRUNCATE ... RESTART IDENTITY CASCADE`, because the append-only trigger rejects `DELETE` on `payment_events` (row triggers do not fire on `TRUNCATE`). REL-30 saves each run's per-reference outcomes to a file before the next reset, so runs can be compared payment by payment.
 - `idempotency_keys`: deleted after `expires_at` (REL-47).
 - `webhook_deliveries`: delivered and failed rows are deleted after `WEBHOOK_LOG_RETENTION_DAYS` (REL-39); the demo reset empties all four webhook tables with the others.
+- `agent_runs`: runs of resolved incidents that finished more than `AGENT_RUN_RETENTION_DAYS` (default 30) ago are deleted by `app.agent.store.purge_old_runs`, and the cascade removes their steps and actions; running and waiting runs and runs of unresolved incidents are kept. REL-69 builds the function; the `agent` container (REL-70) runs it as its cleanup step. The demo reset truncates the three agent tables with the others.
 - Stream: trimmed by `MAXLEN`; nothing depends on old entries.
 
 ## Test database

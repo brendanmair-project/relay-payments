@@ -133,6 +133,13 @@ export type RescuePath = { count: number; amount_minor_by_currency: Record<strin
 
 export type MoneySaved = {
   payments_rescued: { count: number; by_rescue_path: Record<string, RescuePath> };
+  protected_by_failover: {
+    count: number;
+    amount_minor_by_currency: Record<string, number>;
+    estimated: boolean;
+    label: string;
+    definition: string;
+  };
   revenue_recovered: { amount_minor_by_currency: Record<string, number>; definition: string };
   investigation_time_saved: {
     estimated: boolean;

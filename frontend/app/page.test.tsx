@@ -17,7 +17,8 @@ afterEach(() => {
 describe("Home", () => {
   it("names the product and says the data is synthetic", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { level: 1, name: "Relay" })).toBeInTheDocument();
+    // Until the baseline loads, the headline is the product name; then it states the baseline result.
+    expect(screen.getByRole("heading", { level: 1, name: "Relay payments console" })).toBeInTheDocument();
     expect(screen.getByText(/synthetic data only/i)).toBeInTheDocument();
   });
 
@@ -40,6 +41,8 @@ describe("Home", () => {
       "How the AI explains failures",
       "Processor health",
       "Open incident",
+      "Operations",
+      "AI operations agent",
       "Latest payments",
     ];
     const positions = order.map((o) => names.findIndex((n) => n?.toLowerCase().includes(o.toLowerCase())));

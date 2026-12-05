@@ -166,13 +166,43 @@ def _time_out(factory: sessionmaker[Session], payment_id: uuid.UUID, cutoff: dat
     return True
 
 
+def redrive_payment(session: Session, payment_id: uuid.UUID, now: datetime, condition: Any) -> Any:
+    """Re-drive one payment in the caller's transaction: lock it, re-check `condition`, set `last_driven_at` and append
+    `payment.redriven`. Returns the locked row, or None when it is locked elsewhere or no longer matches.
+
+    The sweeper passes the timed condition (`_redrive_due`); the agent's `redrive_payments` action (REL-71) passes
+    `redrivable()`: the same states without the wait on `status_changed_at`, skipping payments re-driven within the
+    re-drive wait. The event logic lives only here.
+    """
+    row = _lock_if_due(session, payment_id, condition)
+    if row is None:
+        return None
+    session.execute(sa.update(Payment).where(Payment.id == payment_id).values(last_driven_at=now))
+    append_event(session, payment_id, EventType.PAYMENT_REDRIVEN, correlation_id=row.correlation_id)
+    return row
+
+
+def redrive_wait() -> timedelta:
+    """`REDRIVE_AFTER_SECONDS` (default 30), the sweeper's own variable."""
+    return timedelta(seconds=float(os.environ.get("REDRIVE_AFTER_SECONDS", "30")))
+
+
+def redrivable() -> Any:
+    """A payment the agent may re-drive: the sweeper's states, without the wait on `status_changed_at`, but not one
+    re-driven within the re-drive wait (it is in flight until the worker handles it; database clock)."""
+    cutoff = sa.func.now() - redrive_wait()
+    return sa.and_(
+        Payment.status.in_(_REDRIVE_STATES),
+        Payment.is_final.is_(False),
+        sa.or_(Payment.last_driven_at.is_(None), Payment.last_driven_at < cutoff),
+    )
+
+
 def _redrive(factory: sessionmaker[Session], payment_id: uuid.UUID, cutoff: datetime, now: datetime) -> bool:
     with factory.begin() as session:
-        row = _lock_if_due(session, payment_id, _redrive_due(cutoff))
+        row = redrive_payment(session, payment_id, now, _redrive_due(cutoff))
         if row is None:
             return False
-        session.execute(sa.update(Payment).where(Payment.id == payment_id).values(last_driven_at=now))
-        append_event(session, payment_id, EventType.PAYMENT_REDRIVEN, correlation_id=row.correlation_id)
     logger.info(
         "payment re-driven",
         extra={

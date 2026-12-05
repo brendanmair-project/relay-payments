@@ -18,6 +18,7 @@ LONG_RUNNING = (
     "worker",
     "explainer",
     "incidents",
+    "agent",
     "webhooks",
     "simulator",
     "frontend",
@@ -54,17 +55,33 @@ WEBHOOKS = {
     "WEBHOOK_TIMEOUT_SECONDS",
 }
 # What each service's code reads (app/config.py, app/routing/config.py, app/worker/__main__.py, app/worker/sweeper.py,
-# app/publisher.py, app/explainer/__main__.py, app/incidents/__main__.py, app/webhooks/__main__.py,
+# app/publisher.py, app/explainer/__main__.py, app/incidents/__main__.py, app/agent/__main__.py,
+# app/webhooks/__main__.py,
 # app/webhooks/sink.py, app/reporting/__main__.py, migrations/env.py, simulator/app/apps.py,
 # frontend/app/lib/upstream.ts). A variable outside a service's set must not be passed to it (ADR-0012).
 READS: dict[str, set[str]] = {
-    "api": API_SETTINGS | ROUTING | {"METRICS_PORT", "BASELINE_RESULTS_PATH", "WEBHOOK_ALLOWED_HOSTS"},
+    "api": API_SETTINGS
+    | ROUTING
+    | {"METRICS_PORT", "BASELINE_RESULTS_PATH", "WEBHOOK_ALLOWED_HOSTS", "REDRIVE_AFTER_SECONDS"},
     "worker": {"DATABASE_URL", "REDIS_URL", "SIMULATOR_URL", "RECLAIM_IDLE_MS", "WORKER_HEARTBEAT_PATH", "METRICS_PORT"}
     | SWEEP
     | ROUTING,
     "publisher": {"DATABASE_URL", "REDIS_URL", "PUBLISHER_HEARTBEAT_PATH", "STREAM_MAXLEN", "METRICS_PORT"},
     "explainer": API_SETTINGS | {"EXPLAINER_HEARTBEAT_PATH"},
     "incidents": {"DATABASE_URL", "REDIS_URL", "INCIDENTS_HEARTBEAT_PATH", "METRICS_PORT"},
+    # REL-70: app/agent/runner.py and __main__.py read the database, the model address and the AGENT_* settings.
+    "agent": {
+        "DATABASE_URL",
+        "OLLAMA_URL",
+        "OLLAMA_MODEL",
+        "AGENT_POLL_SECONDS",
+        "AGENT_RECHECK_SECONDS",
+        "AGENT_LEASE_SECONDS",
+        "AGENT_RUN_RETENTION_DAYS",
+        "AGENT_MODEL_TIMEOUT_SECONDS",
+        "AGENT_HEARTBEAT_PATH",
+        "REDRIVE_AFTER_SECONDS",  # REL-71: a payment re-driven within this wait is not re-drivable
+    },
     "webhooks": {"DATABASE_URL", "REDIS_URL", "WEBHOOKS_HEARTBEAT_PATH", "METRICS_PORT"} | WEBHOOKS,
     "webhook-sink": {"WEBHOOK_SINK_SECRET"},
     "migrate": {"DATABASE_URL"},
@@ -128,7 +145,7 @@ def test_long_running_services_declare_their_own_restart_policy(text: str, name:
 
 
 def test_the_stop_grace_period_covers_the_entry_in_hand_for_every_consumer(text: str) -> None:
-    for name in ("worker", "explainer", "incidents", "webhooks", "publisher"):
+    for name in ("worker", "explainer", "incidents", "agent", "webhooks", "publisher"):
         assert re.search(r"^    stop_grace_period: \d+s$", service(text, name), re.M), name
 
 

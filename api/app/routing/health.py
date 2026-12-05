@@ -38,6 +38,11 @@ def classify(attempts: int, errors: int, settings: HealthSettings) -> str:
     return AVOIDED if errors / attempts > settings.error_threshold else PREFERRED
 
 
+def health_snapshot(health: dict[str, ProcessorHealth]) -> dict[str, dict[str, dict[str, object]]]:
+    """The small snapshot a routing decision stores on `payment.routed` (`data.health`)."""
+    return {"health": {n: {"state": h.state, "attempts": h.attempts, "errors": h.errors} for n, h in health.items()}}
+
+
 def compute_health(session: Session, settings: HealthSettings | None = None) -> dict[str, ProcessorHealth]:
     """Health of A and B over the rolling window, measured against the database clock."""
     cfg = settings or health_settings()

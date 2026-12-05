@@ -138,7 +138,7 @@ def test_event_type_check_lists_all_13_types(conn: Connection) -> None:
 def test_reason_check_lists_exactly_the_decided_values(conn: Connection) -> None:
     literals = _literals(_constraint_def(conn, "ck_payment_events_reason"))
     assert literals == {m.value for enum in REASONS_BY_EVENT_TYPE.values() if enum for m in enum}
-    assert len(literals) == 13
+    assert len(literals) == 14
 
 
 def test_reference_check_uses_the_documented_pattern(conn: Connection) -> None:

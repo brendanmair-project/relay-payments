@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+      "processor": "A",
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing",
+      "opened_at": "2026-11-16T02:57:29.190Z",
+      "opened_by_event_id": 408,
+      "recovered_at": null,
+      "triaged_at": "2026-11-16T02:58:07.602Z",
+      "resolved_at": null,
+      "created_at": "2026-11-16T02:57:29.444Z",
+      "affected_count": 25
+    }
+  ]
+}

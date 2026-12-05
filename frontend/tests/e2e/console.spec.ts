@@ -16,6 +16,9 @@ test("the home page leads with the money-saved headline, then the AI section, th
   const band = page.getByRole("region", { name: "Money saved" });
   await expect(band.getByRole("group", { name: "Revenue recovered" })).toBeVisible();
   await expect(band.getByRole("group", { name: "Payments rescued" })).toBeVisible();
+  await expect(band.getByRole("group", { name: "Protected by failover" })).toContainText(
+    "estimated: without failover these payments would have gone to the failing processor",
+  );
   await expect(band.getByRole("group", { name: "Investigation time saved" })).toContainText(
     "estimated against the 2-hour manual baseline",
   );
@@ -61,3 +64,24 @@ test("the phone layout has no horizontal page scroll and the page does not anima
   );
   for (const d of durations) expect(d).toBe("0s");
 });
+
+// REL-73: the headline now has a fourth figure (Protected by failover); its band has no axe violation of any impact
+// and does not scroll the page sideways at the three widths of the accessibility requirement.
+for (const [label, size] of [
+  ["1280", { width: 1280, height: 900 }],
+  ["375", { width: 375, height: 812 }],
+  ["320", { width: 320, height: 640 }],
+] as const) {
+  test(`the money-saved headline has no axe violations and no sideways scroll at ${label} px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    const band = page.getByRole("region", { name: "Money saved" });
+    await expect(band.getByRole("group", { name: "Protected by failover" })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('[aria-labelledby="saved-heading"]').analyze();
+    expect(violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

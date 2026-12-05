@@ -1,0 +1,1501 @@
+{
+ "agent_runs": [
+  {
+   "actions": [
+    {
+     "confidence": "low",
+     "decided_at": "2026-11-17T01:59:42.292Z",
+     "decided_by": "eval-analyst",
+     "decision_reason": null,
+     "executed_at": "2026-11-17T01:59:42.292Z",
+     "id": "81dcb738-c992-4cbc-aa98-e067b729184f",
+     "kind": "triage_incident",
+     "model_wording_kept": false,
+     "params": {},
+     "proposed_at": "2026-11-17T01:59:41.852Z",
+     "result": {
+      "at": "2026-11-17T01:59:42.292Z",
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "status": "triaged"
+     },
+     "status": "executed"
+    },
+    {
+     "confidence": "low",
+     "decided_at": "2026-11-17T02:00:53.114Z",
+     "decided_by": "eval-analyst",
+     "decision_reason": null,
+     "executed_at": "2026-11-17T02:00:53.114Z",
+     "id": "536f8ad8-df7d-46b1-babf-660a297add4b",
+     "kind": "redrive_payments",
+     "model_wording_kept": false,
+     "params": {
+      "payments": 2
+     },
+     "proposed_at": "2026-11-17T02:00:52.814Z",
+     "result": {
+      "payments": [
+       "d7aedf8a-29bf-4ef1-a28e-47d1b24c554f",
+       "dc3b0683-0d45-4549-90a8-9778ea6d2708"
+      ],
+      "redriven": 2
+     },
+     "status": "executed"
+    },
+    {
+     "confidence": "low",
+     "decided_at": "2026-11-17T02:00:55.360Z",
+     "decided_by": "console",
+     "decision_reason": "The outage is over, so a hold is not needed.",
+     "executed_at": null,
+     "id": "a97db87b-2bb0-4c09-9612-528012b6f0f6",
+     "kind": "hold_processor",
+     "model_wording_kept": false,
+     "params": {
+      "minutes": 10,
+      "processor": "A"
+     },
+     "proposed_at": "2026-11-17T02:00:54.448Z",
+     "result": null,
+     "status": "rejected"
+    },
+    {
+     "confidence": "low",
+     "decided_at": "2026-11-17T02:02:10.000Z",
+     "decided_by": "eval-analyst",
+     "decision_reason": null,
+     "executed_at": "2026-11-17T02:02:10.000Z",
+     "id": "fe5a58e9-049d-4575-b313-364ebf7d1d54",
+     "kind": "resolve_incident",
+     "model_wording_kept": false,
+     "params": {},
+     "proposed_at": "2026-11-17T02:02:09.907Z",
+     "result": {
+      "at": "2026-11-17T02:02:10.000Z",
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "lifted_holds": [],
+      "status": "resolved"
+     },
+     "status": "executed"
+    }
+   ],
+   "attempt": 1,
+   "cause": "mixed",
+   "confidence": "low",
+   "finished_at": "2026-11-17T02:02:11.934Z",
+   "id": "789512ba-ce0b-4d84-baa8-c080facb06a5",
+   "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+   "severity": "SEV1",
+   "started_at": "2026-11-17T01:59:40.821Z",
+   "status": "completed",
+   "steps": [
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:40.884Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "detected",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident detected, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 1,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:40.898Z",
+     "duration_ms": 38,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 22,
+       "timeout": 1
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 3,
+        "preferred": 42,
+        "unknown": 5
+       },
+       "B": {
+        "avoided": 2,
+        "preferred": 14,
+        "unknown": 34
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 24,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "avoided",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "captured": 31,
+       "declined": 3,
+       "failed": 16,
+       "received": 2
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 24,
+      "source": "rule",
+      "status": "detected",
+      "window": {
+       "end": "2026-11-17T01:59:40.845Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "24 linked payments (1 capture_failed, 22 outage, 1 timeout); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 2,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T01:59:41.839Z",
+     "duration_ms": 930,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 24 linked payments (1 capture_failed, 22 outage, 1 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 3,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T01:59:41.853Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "triage_incident",
+      "action_id": "81dcb738-c992-4cbc-aa98-e067b729184f",
+      "expires_at": "2026-11-17T02:29:41.852Z",
+      "params": {},
+      "reused": false,
+      "rule": "detected"
+     },
+     "rationale": "The incident is detected, so the first step is to triage it.",
+     "seq": 4,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:42.295Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "81dcb738-c992-4cbc-aa98-e067b729184f",
+      "decided_at": "2026-11-17T01:59:42.292Z",
+      "decided_by": "eval-analyst",
+      "kind": "triage_incident",
+      "status": "executed"
+     },
+     "rationale": "eval-analyst approved triage_incident.",
+     "seq": 5,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:42.295Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "action_result",
+     "model": null,
+     "output": {
+      "at": "2026-11-17T01:59:42.292Z",
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "status": "triaged"
+     },
+     "rationale": "The incident is now triaged.",
+     "seq": 6,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:43.928Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 7,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:43.938Z",
+     "duration_ms": 20,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 30,
+       "timeout": 1
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 9,
+        "preferred": 42,
+        "unknown": 5
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 14,
+        "unknown": 34
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 32,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "avoided",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "captured": 31,
+       "declined": 3,
+       "failed": 22
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 32,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T01:59:43.908Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "32 linked payments (1 capture_failed, 30 outage, 1 timeout); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 8,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T01:59:45.208Z",
+     "duration_ms": 1261,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 32 linked payments (1 capture_failed, 30 outage, 1 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 9,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T01:59:45.221Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "note",
+     "model": null,
+     "output": {
+      "action": null,
+      "reason": "Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven, the other processor is not preferred (it is avoided). The agent checks again later."
+     },
+     "rationale": "Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven, the other processor is not preferred (it is avoided). The agent checks again later.",
+     "seq": 10,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:51.222Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 11,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:51.231Z",
+     "duration_ms": 22,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 35,
+       "timeout": 1
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 11,
+        "preferred": 42,
+        "unknown": 10
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 14,
+        "unknown": 41
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 37,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "unknown",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "captured": 34,
+       "declined": 3,
+       "failed": 25,
+       "received": 2,
+       "routed": 1
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 2,
+      "routed_to_other_processor": 36,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T02:00:51.199Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "37 linked payments (1 capture_failed, 35 outage, 1 timeout); 2 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 12,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:52.803Z",
+     "duration_ms": 1562,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 37 linked payments (1 capture_failed, 35 outage, 1 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 13,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:52.815Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "redrive_payments",
+      "action_id": "536f8ad8-df7d-46b1-babf-660a297add4b",
+      "expires_at": "2026-11-17T02:30:52.814Z",
+      "params": {
+       "payments": 2
+      },
+      "reused": false,
+      "rule": "redrive"
+     },
+     "rationale": "2 linked payments can still be re-driven, so re-drive them now.",
+     "seq": 14,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:53.115Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "536f8ad8-df7d-46b1-babf-660a297add4b",
+      "decided_at": "2026-11-17T02:00:53.114Z",
+      "decided_by": "eval-analyst",
+      "kind": "redrive_payments",
+      "status": "executed"
+     },
+     "rationale": "eval-analyst approved redrive_payments.",
+     "seq": 15,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:53.115Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "action_result",
+     "model": null,
+     "output": {
+      "payments": [
+       "d7aedf8a-29bf-4ef1-a28e-47d1b24c554f",
+       "dc3b0683-0d45-4549-90a8-9778ea6d2708"
+      ],
+      "redriven": 2
+     },
+     "rationale": "2 linked payments were re-driven.",
+     "seq": 16,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:53.510Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 17,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:53.520Z",
+     "duration_ms": 20,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 36,
+       "timeout": 1
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 13,
+        "preferred": 42,
+        "unknown": 10
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 15,
+        "unknown": 42
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 38,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "preferred",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "captured": 38,
+       "declined": 3,
+       "failed": 23,
+       "routed": 1
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 40,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T02:00:53.488Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "38 linked payments (1 capture_failed, 36 outage, 1 timeout); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 18,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:54.436Z",
+     "duration_ms": 907,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 38 linked payments (1 capture_failed, 36 outage, 1 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 19,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:54.449Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "hold_processor",
+      "action_id": "a97db87b-2bb0-4c09-9612-528012b6f0f6",
+      "expires_at": "2026-11-17T02:30:54.448Z",
+      "params": {
+       "minutes": 10,
+       "processor": "A"
+      },
+      "reused": false,
+      "rule": "hold"
+     },
+     "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+     "seq": 20,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:55.361Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "a97db87b-2bb0-4c09-9612-528012b6f0f6",
+      "decided_at": "2026-11-17T02:00:55.360Z",
+      "decided_by": "console",
+      "kind": "hold_processor",
+      "reason": "The outage is over, so a hold is not needed.",
+      "status": "rejected"
+     },
+     "rationale": "console rejected hold_processor: The outage is over, so a hold is not needed.",
+     "seq": 21,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:56.551Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 22,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:56.559Z",
+     "duration_ms": 18,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 36,
+       "timeout": 1
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 13,
+        "preferred": 42,
+        "unknown": 10
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 15,
+        "unknown": 42
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 38,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "preferred",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "captured": 40,
+       "declined": 3,
+       "failed": 22
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 41,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T02:00:56.532Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "38 linked payments (1 capture_failed, 36 outage, 1 timeout); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 23,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:57.320Z",
+     "duration_ms": 751,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 38 linked payments (1 capture_failed, 36 outage, 1 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 24,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:00:57.332Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "note",
+     "model": null,
+     "output": {
+      "action": null,
+      "reason": "A person rejected hold_processor, so it is not recommended again for 30 minutes (until 2026-11-17T02:30:55.360Z). Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven. The agent checks again later.",
+      "skipped_rejected": [
+       "hold_processor"
+      ]
+     },
+     "rationale": "A person rejected hold_processor, so it is not recommended again for 30 minutes (until 2026-11-17T02:30:55.360Z). Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven. The agent checks again later.",
+     "seq": 25,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:02:08.581Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "processor": "A",
+      "recovered_at": "2026-11-17T02:02:06.454Z",
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor A is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.056Z by the detector on Processor A.",
+     "seq": 26,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:02:08.590Z",
+     "duration_ms": 19,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "capture_failed": 1,
+       "outage": 36,
+       "timeout": 2
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 13,
+        "preferred": 43,
+        "unknown": 15
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 15,
+        "unknown": 48
+       }
+      },
+      "hold_active": false,
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "linked_payments": 39,
+      "opened_at": "2026-11-17T01:59:40.056Z",
+      "other_processor_state": "unknown",
+      "processor": "A",
+      "recent_payments_by_status": {
+       "authorized": 1,
+       "captured": 45,
+       "declined": 3,
+       "failed": 23,
+       "received": 18
+      },
+      "recovered_at": "2026-11-17T02:02:06.454Z",
+      "recovery_recorded": true,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 41,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T02:02:06.454Z",
+       "start": "2026-11-17T01:58:40.056Z"
+      }
+     },
+     "rationale": "39 linked payments (1 capture_failed, 36 outage, 2 timeout); 0 can be re-driven; recovery is recorded; both processors avoided at once: yes.",
+     "seq": 27,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:02:09.895Z",
+     "duration_ms": 1297,
+     "fallback_reason": "severity_mismatch",
+     "kind": "classify",
+     "model": null,
+     "output": {
+      "cause": "mixed",
+      "model_answer": {
+       "cause": "mixed",
+       "severity": "SEV2"
+      },
+      "severity": "SEV1",
+      "source": "rules"
+     },
+     "rationale": "Processor A: 39 linked payments (1 capture_failed, 36 outage, 2 timeout); the cause by rules is mixed. Severity SEV1 because both processors were avoided at once.",
+     "seq": 28,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "low",
+     "created_at": "2026-11-17T02:02:09.908Z",
+     "duration_ms": 0,
+     "fallback_reason": "severity_mismatch",
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "resolve_incident",
+      "action_id": "fe5a58e9-049d-4575-b313-364ebf7d1d54",
+      "expires_at": "2026-11-17T02:32:09.907Z",
+      "params": {},
+      "reused": false,
+      "rule": "resolve"
+     },
+     "rationale": "Recovery is recorded and no linked payment is left to re-drive, so the incident can be resolved.",
+     "seq": 29,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:02:10.002Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "fe5a58e9-049d-4575-b313-364ebf7d1d54",
+      "decided_at": "2026-11-17T02:02:10.000Z",
+      "decided_by": "eval-analyst",
+      "kind": "resolve_incident",
+      "status": "executed"
+     },
+     "rationale": "eval-analyst approved resolve_incident.",
+     "seq": 30,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:02:10.002Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "action_result",
+     "model": null,
+     "output": {
+      "at": "2026-11-17T02:02:10.000Z",
+      "incident_id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+      "lifted_holds": [],
+      "status": "resolved"
+     },
+     "rationale": "The incident is now resolved.",
+     "seq": 31,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:02:11.935Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "note",
+     "model": null,
+     "output": {
+      "expired_actions": [],
+      "lifted_holds": []
+     },
+     "rationale": "The incident is resolved, so the run is complete.",
+     "seq": 32,
+     "source": "rules"
+    }
+   ]
+  },
+  {
+   "actions": [
+    {
+     "confidence": "high",
+     "decided_at": "2026-11-17T01:59:47.561Z",
+     "decided_by": "eval-analyst",
+     "decision_reason": null,
+     "executed_at": "2026-11-17T01:59:47.561Z",
+     "id": "c814e43a-cb09-47b7-a9e0-e15a54dc8ec4",
+     "kind": "triage_incident",
+     "model_wording_kept": true,
+     "params": {},
+     "proposed_at": "2026-11-17T01:59:46.737Z",
+     "result": {
+      "at": "2026-11-17T01:59:47.561Z",
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "status": "triaged"
+     },
+     "status": "executed"
+    },
+    {
+     "confidence": "high",
+     "decided_at": "2026-11-17T02:00:54.254Z",
+     "decided_by": "eval-analyst",
+     "decision_reason": null,
+     "executed_at": "2026-11-17T02:00:54.254Z",
+     "id": "44412488-fbeb-453e-a569-f22c7ec2c6b2",
+     "kind": "resolve_incident",
+     "model_wording_kept": true,
+     "params": {},
+     "proposed_at": "2026-11-17T02:00:53.462Z",
+     "result": {
+      "at": "2026-11-17T02:00:54.254Z",
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "lifted_holds": [],
+      "status": "resolved"
+     },
+     "status": "executed"
+    }
+   ],
+   "attempt": 1,
+   "cause": "outage",
+   "confidence": "high",
+   "finished_at": "2026-11-17T02:00:54.494Z",
+   "id": "fc4a156d-fdc0-4f3c-8bd1-95d2caf916fb",
+   "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+   "severity": "SEV1",
+   "started_at": "2026-11-17T01:59:43.886Z",
+   "status": "completed",
+   "steps": [
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:45.273Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "processor": "B",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "detected",
+      "title": "Processor B is being avoided by routing"
+     },
+     "rationale": "Incident detected, opened 2026-11-17T01:59:40.513Z by the detector on Processor B.",
+     "seq": 1,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:45.283Z",
+     "duration_ms": 19,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "outage": 19
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 9,
+        "preferred": 42,
+        "unknown": 5
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 14,
+        "unknown": 34
+       }
+      },
+      "hold_active": false,
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "linked_payments": 19,
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "other_processor_state": "avoided",
+      "processor": "B",
+      "recent_payments_by_status": {
+       "captured": 31,
+       "declined": 3,
+       "failed": 22
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 56,
+      "source": "rule",
+      "status": "detected",
+      "window": {
+       "end": "2026-11-17T01:59:45.253Z",
+       "start": "2026-11-17T01:58:40.513Z"
+      }
+     },
+     "rationale": "19 linked payments (19 outage); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 2,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T01:59:46.725Z",
+     "duration_ms": 1429,
+     "fallback_reason": null,
+     "kind": "classify",
+     "model": "granite3.3:2b",
+     "output": {
+      "cause": "outage",
+      "model_answer": {
+       "cause": "outage",
+       "severity": "SEV1"
+      },
+      "severity": "SEV1",
+      "source": "model"
+     },
+     "rationale": "The linked failures consist solely of outages, with Processor A avoided 9, preferred 42, unknown 5, and Processor B avoided 8, preferred 14, unknown 34. Both processors avoided at least one payment, indicating a system-wide issue affecting both processors. This resulted in 19 linked payments, which,",
+     "seq": 3,
+     "source": "model"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T01:59:46.738Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "triage_incident",
+      "action_id": "c814e43a-cb09-47b7-a9e0-e15a54dc8ec4",
+      "expires_at": "2026-11-17T02:29:46.737Z",
+      "model": "granite3.3:2b",
+      "model_wording_kept": true,
+      "params": {},
+      "reused": false,
+      "rule": "detected"
+     },
+     "rationale": "The incident is detected, so the first step is to triage it.",
+     "seq": 4,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:47.563Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "c814e43a-cb09-47b7-a9e0-e15a54dc8ec4",
+      "decided_at": "2026-11-17T01:59:47.561Z",
+      "decided_by": "eval-analyst",
+      "kind": "triage_incident",
+      "status": "executed"
+     },
+     "rationale": "eval-analyst approved triage_incident.",
+     "seq": 5,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:47.563Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "action_result",
+     "model": null,
+     "output": {
+      "at": "2026-11-17T01:59:47.561Z",
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "status": "triaged"
+     },
+     "rationale": "The incident is now triaged.",
+     "seq": 6,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:48.887Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "processor": "B",
+      "recovered_at": null,
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor B is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.513Z by the detector on Processor B.",
+     "seq": 7,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T01:59:48.898Z",
+     "duration_ms": 102,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "outage": 19
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 9,
+        "preferred": 42,
+        "unknown": 5
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 14,
+        "unknown": 34
+       }
+      },
+      "hold_active": false,
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "linked_payments": 19,
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "other_processor_state": "avoided",
+      "processor": "B",
+      "recent_payments_by_status": {
+       "captured": 31,
+       "declined": 3,
+       "failed": 22
+      },
+      "recovered_at": null,
+      "recovery_recorded": false,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 56,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T01:59:48.784Z",
+       "start": "2026-11-17T01:58:40.513Z"
+      }
+     },
+     "rationale": "19 linked payments (19 outage); 0 can be re-driven; recovery is not recorded; both processors avoided at once: yes.",
+     "seq": 8,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T01:59:49.625Z",
+     "duration_ms": 716,
+     "fallback_reason": null,
+     "kind": "classify",
+     "model": "granite3.3:2b",
+     "output": {
+      "cause": "outage",
+      "model_answer": {
+       "cause": "outage",
+       "severity": "SEV1"
+      },
+      "severity": "SEV1",
+      "source": "model"
+     },
+     "rationale": "Every linked failure was an outage, and both processors were avoided at once, resulting in 19 payments being linked. This severity level applies when no healthy processor remained, or 50 or more payments are linked.",
+     "seq": 9,
+     "source": "model"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T01:59:49.641Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "note",
+     "model": null,
+     "output": {
+      "action": null,
+      "reason": "Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven, the other processor is not preferred (it is avoided). The agent checks again later."
+     },
+     "rationale": "Triaged, and no rule applies yet: recovery is not recorded, no linked payment can be re-driven, the other processor is not preferred (it is avoided). The agent checks again later.",
+     "seq": 10,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:52.858Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "detect",
+     "model": null,
+     "output": {
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "processor": "B",
+      "recovered_at": "2026-11-17T02:00:52.425Z",
+      "source": "rule",
+      "status": "triaged",
+      "title": "Processor B is being avoided by routing"
+     },
+     "rationale": "Incident triaged, opened 2026-11-17T01:59:40.513Z by the detector on Processor B.",
+     "seq": 11,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:52.867Z",
+     "duration_ms": 20,
+     "fallback_reason": null,
+     "kind": "gather",
+     "model": null,
+     "output": {
+      "both_processors_avoided": true,
+      "failure_reasons": {
+       "outage": 21
+      },
+      "health_samples": {
+       "A": {
+        "avoided": 13,
+        "preferred": 42,
+        "unknown": 10
+       },
+       "B": {
+        "avoided": 8,
+        "preferred": 15,
+        "unknown": 42
+       }
+      },
+      "hold_active": false,
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "linked_payments": 21,
+      "opened_at": "2026-11-17T01:59:40.513Z",
+      "other_processor_state": "avoided",
+      "processor": "B",
+      "recent_payments_by_status": {
+       "authorized": 1,
+       "captured": 36,
+       "declined": 3,
+       "failed": 25
+      },
+      "recovered_at": "2026-11-17T02:00:52.425Z",
+      "recovery_recorded": true,
+      "redrivable_payments": 0,
+      "routed_to_other_processor": 61,
+      "source": "rule",
+      "status": "triaged",
+      "window": {
+       "end": "2026-11-17T02:00:52.425Z",
+       "start": "2026-11-17T01:58:40.513Z"
+      }
+     },
+     "rationale": "21 linked payments (21 outage); 0 can be re-driven; recovery is recorded; both processors avoided at once: yes.",
+     "seq": 12,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T02:00:53.447Z",
+     "duration_ms": 571,
+     "fallback_reason": null,
+     "kind": "classify",
+     "model": "granite3.3:2b",
+     "output": {
+      "cause": "outage",
+      "model_answer": {
+       "cause": "outage",
+       "severity": "SEV1"
+      },
+      "severity": "SEV1",
+      "source": "model"
+     },
+     "rationale": "All linked failures indicate outages, and both processors were avoided simultaneously, resulting in 21 payments affected. Given the high number of payments (21) linked to this incident, the severity is classified as SEV1.",
+     "seq": 13,
+     "source": "model"
+    },
+    {
+     "attempt": 1,
+     "confidence": "high",
+     "created_at": "2026-11-17T02:00:53.463Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "recommend",
+     "model": null,
+     "output": {
+      "action": "resolve_incident",
+      "action_id": "44412488-fbeb-453e-a569-f22c7ec2c6b2",
+      "expires_at": "2026-11-17T02:30:53.462Z",
+      "model": "granite3.3:2b",
+      "model_wording_kept": true,
+      "params": {},
+      "reused": false,
+      "rule": "resolve"
+     },
+     "rationale": "Recovery is recorded and no linked payment is left to re-drive, so the incident can be resolved.",
+     "seq": 14,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:54.255Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "decision",
+     "model": null,
+     "output": {
+      "action_id": "44412488-fbeb-453e-a569-f22c7ec2c6b2",
+      "decided_at": "2026-11-17T02:00:54.254Z",
+      "decided_by": "eval-analyst",
+      "kind": "resolve_incident",
+      "status": "executed"
+     },
+     "rationale": "eval-analyst approved resolve_incident.",
+     "seq": 15,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:54.255Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "action_result",
+     "model": null,
+     "output": {
+      "at": "2026-11-17T02:00:54.254Z",
+      "incident_id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+      "lifted_holds": [],
+      "status": "resolved"
+     },
+     "rationale": "The incident is now resolved.",
+     "seq": 16,
+     "source": "rules"
+    },
+    {
+     "attempt": 1,
+     "confidence": null,
+     "created_at": "2026-11-17T02:00:54.496Z",
+     "duration_ms": 0,
+     "fallback_reason": null,
+     "kind": "note",
+     "model": null,
+     "output": {
+      "expired_actions": [],
+      "lifted_holds": []
+     },
+     "rationale": "The incident is resolved, so the run is complete.",
+     "seq": 17,
+     "source": "rules"
+    }
+   ]
+  }
+ ],
+ "analyst": {
+  "approved": 5,
+  "events": [
+   {
+    "action_id": "81dcb738-c992-4cbc-aa98-e067b729184f",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "triage_incident",
+    "run_id": "789512ba-ce0b-4d84-baa8-c080facb06a5"
+   },
+   {
+    "action_id": "c814e43a-cb09-47b7-a9e0-e15a54dc8ec4",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "triage_incident",
+    "run_id": "fc4a156d-fdc0-4f3c-8bd1-95d2caf916fb"
+   },
+   {
+    "action_id": "536f8ad8-df7d-46b1-babf-660a297add4b",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "redrive_payments",
+    "run_id": "789512ba-ce0b-4d84-baa8-c080facb06a5"
+   },
+   {
+    "action_id": "44412488-fbeb-453e-a569-f22c7ec2c6b2",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "resolve_incident",
+    "run_id": "fc4a156d-fdc0-4f3c-8bd1-95d2caf916fb"
+   },
+   {
+    "action_id": "a97db87b-2bb0-4c09-9612-528012b6f0f6",
+    "event": "reject",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "789512ba-ce0b-4d84-baa8-c080facb06a5"
+   },
+   {
+    "action_id": "fe5a58e9-049d-4575-b313-364ebf7d1d54",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "resolve_incident",
+    "run_id": "789512ba-ce0b-4d84-baa8-c080facb06a5"
+   }
+  ],
+  "holds_lifted": 0,
+  "stopped": "completed"
+ },
+ "finished_at": "2026-11-17T02:02:12Z",
+ "format": 1,
+ "generator": {
+  "error": null,
+  "sent": 90,
+  "statuses": {
+   "201": 90
+  },
+  "unreachable": false
+ },
+ "incidents": [
+  {
+   "affected_count": 39,
+   "id": "984e001a-4f9a-41af-a407-93cfd2f5247f",
+   "opened_at": "2026-11-17T01:59:40.056Z",
+   "processor": "A",
+   "recovered_at": "2026-11-17T02:02:06.454Z",
+   "resolved_at": "2026-11-17T02:02:10.000Z",
+   "source": "rule",
+   "status": "resolved",
+   "triaged_at": "2026-11-17T01:59:42.292Z"
+  },
+  {
+   "affected_count": 21,
+   "id": "6439f556-4bc5-4f7d-b1ca-62537efd4c34",
+   "opened_at": "2026-11-17T01:59:40.513Z",
+   "processor": "B",
+   "recovered_at": "2026-11-17T02:00:52.425Z",
+   "resolved_at": "2026-11-17T02:00:54.254Z",
+   "source": "rule",
+   "status": "resolved",
+   "triaged_at": "2026-11-17T01:59:47.561Z"
+  }
+ ],
+ "model": "granite3.3:2b",
+ "path": "model",
+ "rate": 4,
+ "repeat": 1,
+ "scenario": "both-outage",
+ "seed": 74,
+ "started_at": "2026-11-17T01:59:15Z",
+ "synthetic": true
+}

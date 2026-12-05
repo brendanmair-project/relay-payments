@@ -41,3 +41,10 @@ export const forwardToApi = (path: string, init?: RequestInit) => forward(proces
 
 export const forwardToSimulator = (path: string, init?: RequestInit) =>
   forward(process.env.SIMULATOR_CONTROL_URL, path, init);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Path parameters that become part of an upstream path must be UUIDs; the API answers 404 for anything else, so do we. */
+export const isUuid = (value: string): boolean => UUID.test(value);
+
+export const notFound = (): Response => errorResponse(404, "not_found", "Not found");

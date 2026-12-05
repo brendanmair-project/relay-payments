@@ -320,6 +320,21 @@ SCENARIOS: dict[str, tuple[list[ExplainEvent], str, tuple[int, ...], str, str]] 
         "adaptive routing",
         "No action",
     ),
+    "captured_first_time_held": (
+        timeline(
+            RECEIVED,
+            routed(1, "B", "held"),
+            auth(1, "B", "approved"),
+            authorized(1, "B"),
+            cap(1, "B", "captured"),
+            captured(1, "B"),
+            final("captured"),
+        ),
+        "captured_first_time_held",
+        (2, 6),
+        "on hold",
+        "No action",
+    ),
     "unknown": (
         timeline(RECEIVED, routed(1, "A"), final("failed")),
         "unknown",

@@ -13,7 +13,7 @@ from tests.worker.conftest import redis_client  # noqa: F401
 
 @pytest.fixture(autouse=True)
 def clean_incidents(engine: Engine) -> Iterator[None]:  # noqa: F811
-    sql = text("TRUNCATE incidents, incident_detector_state, incident_payments, incident_summaries")
+    sql = text("TRUNCATE incidents, incident_detector_state, incident_payments, incident_summaries CASCADE")
     with engine.begin() as connection:
         connection.execute(sql)
     yield

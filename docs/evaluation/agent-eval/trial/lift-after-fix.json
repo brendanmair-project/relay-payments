@@ -1,0 +1,107 @@
+{
+ "action_kinds": {
+  "hold_processor": 1,
+  "redrive_payments": 1,
+  "resolve_incident": 1,
+  "triage_incident": 1
+ },
+ "actions": [
+  {
+   "decided_at": "2026-11-17T04:42:29.661Z",
+   "kind": "triage_incident",
+   "proposed_at": "2026-11-17T04:42:29.587Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-17T04:42:32.895Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-17T04:42:32.360Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-17T04:42:36.147Z",
+   "kind": "redrive_payments",
+   "proposed_at": "2026-11-17T04:42:35.095Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-17T04:43:58.446Z",
+   "kind": "resolve_incident",
+   "proposed_at": "2026-11-17T04:43:58.176Z",
+   "status": "executed"
+  }
+ ],
+ "analyst": {
+  "approved": 4,
+  "events": [
+   {
+    "action_id": "9836893c-80e0-477f-b814-19e43dd30046",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "triage_incident",
+    "run_id": "5dd8ac94-2a86-4911-92e0-573b5f4f6a5c"
+   },
+   {
+    "action_id": "89ac3a8f-d994-4ff8-9f26-89abb544f2c7",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "5dd8ac94-2a86-4911-92e0-573b5f4f6a5c"
+   },
+   {
+    "action_id": "54214fcc-b6a3-4593-9d05-c897b0ea908d",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "redrive_payments",
+    "run_id": "5dd8ac94-2a86-4911-92e0-573b5f4f6a5c"
+   },
+   {
+    "at": "2026-11-17T04:42:48Z",
+    "event": "lift_hold",
+    "hold_id": "7f145c70-83e7-4212-ac50-b3a508a4d591",
+    "processor": "A"
+   },
+   {
+    "action_id": "76ccae58-295c-47b2-8e84-68966e15e881",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "resolve_incident",
+    "run_id": "5dd8ac94-2a86-4911-92e0-573b5f4f6a5c"
+   }
+  ],
+  "holds_lifted": 1,
+  "stopped": "completed"
+ },
+ "first_lift_at": "2026-11-17T04:42:48Z",
+ "format": 1,
+ "hold_proposals_after_lift": 0,
+ "incidents": [
+  {
+   "affected_count": 26,
+   "id": "5f799aca-fe2a-4e1c-a7d9-706a5c81e033",
+   "opened_at": "2026-11-17T04:42:26.375Z",
+   "processor": "A",
+   "recovered_at": "2026-11-17T04:43:55.959Z",
+   "resolved_at": "2026-11-17T04:43:58.446Z",
+   "source": "rule",
+   "status": "resolved",
+   "triaged_at": "2026-11-17T04:42:29.661Z"
+  }
+ ],
+ "note": "Trial for REL-77, not part of the 20 recorded runs: the analyst approved every proposal and lifted the hold once the outage was over, and never rejected a later hold (the REL-74 trial analyst). Steps are left out; actions and analyst events are kept.",
+ "path": "model",
+ "rate": 4,
+ "run": [
+  {
+   "cause": "outage",
+   "finished_at": "2026-11-17T04:44:00.208Z",
+   "severity": "SEV2",
+   "started_at": "2026-11-17T04:42:28.425Z",
+   "status": "completed"
+  }
+ ],
+ "scenario": "outage-story",
+ "seed": 74,
+ "step_count": 30,
+ "synthetic": true
+}

@@ -78,6 +78,8 @@ describe("reasonText", () => {
 
   it("says in words that adaptive routing chose the processor, so the label is text", () => {
     expect(reasonText("payment.routed", "adaptive")).toBe(" (adaptive: chosen from recent processor outcomes)");
+    expect(reasonText("payment.routed", "held")).toBe(" (held: the processor was put on hold by an approved action)");
+    expect(reasonText("payment.failed", "held")).toBe(" (held)");
   });
 });
 

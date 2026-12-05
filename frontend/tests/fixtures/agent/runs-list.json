@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "id": "63918067-5508-4184-8887-02c5ab58e942",
+      "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+      "status": "waiting",
+      "is_final": false,
+      "attempt": 1,
+      "lease_expires_at": null,
+      "severity": "SEV2",
+      "cause": "mixed",
+      "confidence": "high",
+      "started_at": "2026-11-16T02:57:30.197Z",
+      "finished_at": null,
+      "step_count": 15,
+      "pending_action_count": 1
+    }
+  ]
+}

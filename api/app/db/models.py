@@ -352,3 +352,133 @@ class WebhookDeliveryAttempt(Base):
         CheckConstraint("duration_ms >= 0", name="ck_webhook_delivery_attempts_duration"),
         Index("ix_webhook_delivery_attempts_delivery_id", "delivery_id"),
     )
+
+
+RUN_STATUSES = ["running", "waiting", "completed", "failed"]
+RUN_FINAL_STATUSES = ["completed", "failed"]
+ACTION_STATUSES = ["pending", "executed", "failed", "rejected", "expired"]
+STEP_KINDS = ["detect", "gather", "classify", "recommend", "decision", "action_result", "note"]
+ACTION_KINDS = ["triage_incident", "hold_processor", "redrive_payments", "resolve_incident"]
+SEVERITIES = ["SEV1", "SEV2", "SEV3"]
+CAUSES = ["outage", "timeouts", "mixed", "none"]
+CONFIDENCES = ["high", "medium", "low"]
+
+
+class AgentRun(Base):
+    """One operations-agent run per incident (ops-agent.md "Run record"); final when `completed` or `failed`."""
+
+    __tablename__ = "agent_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    incident_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("incidents.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(Text)
+    attempt: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+    severity: Mapped[str | None] = mapped_column(Text)
+    cause: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ, server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+
+    __table_args__ = (
+        UniqueConstraint("incident_id", name="uq_agent_runs_incident_id"),
+        CheckConstraint(f"status IN ({_in_list(RUN_STATUSES)})", name="ck_agent_runs_status"),
+        CheckConstraint("attempt >= 1", name="ck_agent_runs_attempt"),
+        CheckConstraint(f"severity IN ({_in_list(SEVERITIES)})", name="ck_agent_runs_severity"),
+        CheckConstraint(f"cause IN ({_in_list(CAUSES)})", name="ck_agent_runs_cause"),
+        CheckConstraint(f"confidence IN ({_in_list(CONFIDENCES)})", name="ck_agent_runs_confidence"),
+        CheckConstraint(
+            f"(status IN ({_in_list(RUN_FINAL_STATUSES)})) = (finished_at IS NOT NULL)", name="ck_agent_runs_finished"
+        ),
+        Index("ix_agent_runs_started_at", started_at.desc()),
+        Index("ix_agent_runs_status", "status"),
+    )
+
+
+class AgentStep(Base):
+    """An append-only step of a run (a trigger rejects UPDATE and a direct DELETE); written by app.agent.store."""
+
+    __tablename__ = "agent_steps"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("agent_runs.id", ondelete="CASCADE"))
+    seq: Mapped[int] = mapped_column(Integer)
+    attempt: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(Text)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    output: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    rationale: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(Text)
+    fallback_reason: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[str | None] = mapped_column(Text)
+    duration_ms: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ, server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "seq", name="uq_agent_steps_run_id_seq"),
+        CheckConstraint("attempt >= 1", name="ck_agent_steps_attempt"),
+        CheckConstraint(f"kind IN ({_in_list(STEP_KINDS)})", name="ck_agent_steps_kind"),
+        CheckConstraint("source IN ('rules','model')", name="ck_agent_steps_source"),
+        CheckConstraint("(source = 'model') = (model IS NOT NULL)", name="ck_agent_steps_model"),
+        CheckConstraint(f"confidence IN ({_in_list(CONFIDENCES)})", name="ck_agent_steps_confidence"),
+        CheckConstraint("duration_ms >= 0", name="ck_agent_steps_duration_ms"),
+    )
+
+
+class AgentAction(Base):
+    """An action the agent proposed (ops-agent.md); `pending` is the only in-progress status."""
+
+    __tablename__ = "agent_actions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("agent_runs.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    status: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(Text)
+    confidence: Mapped[str] = mapped_column(Text)
+    proposed_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ, server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ)
+    decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+    decided_by: Mapped[str | None] = mapped_column(Text)
+    decision_reason: Mapped[str | None] = mapped_column(Text)
+    executed_at: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    model_wording: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({_in_list(ACTION_KINDS)})", name="ck_agent_actions_kind"),
+        CheckConstraint(f"status IN ({_in_list(ACTION_STATUSES)})", name="ck_agent_actions_status"),
+        CheckConstraint(f"confidence IN ({_in_list(CONFIDENCES)})", name="ck_agent_actions_confidence"),
+        Index("ix_agent_actions_run_id", "run_id"),
+        Index("uq_agent_actions_pending_per_run", "run_id", unique=True, postgresql_where=text("status = 'pending'")),
+    )
+
+
+class RoutingHold(Base):
+    """A traffic hold from an approved `hold_processor` action (ops-agent.md); `lifted_at IS NULL` means open.
+
+    Open and active differ: routing treats a hold as active only while `ends_at > now()`; the agent loop closes a hold
+    that ended by time (`lifted_by = 'expired'`). The unique index allows one open hold.
+    """
+
+    __tablename__ = "routing_holds"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    processor: Mapped[str] = mapped_column(Text)
+    starts_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ)
+    ends_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ)
+    lifted_at: Mapped[datetime | None] = mapped_column(TIMESTAMPTZ)
+    lifted_by: Mapped[str | None] = mapped_column(Text)
+    action_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("agent_actions.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMPTZ, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("processor IN ('A','B')", name="ck_routing_holds_processor"),
+        CheckConstraint(
+            "ends_at > starts_at AND ends_at <= starts_at + interval '60 minutes'", name="ck_routing_holds_window"
+        ),
+        Index("uq_routing_holds_active", text("(true)"), unique=True, postgresql_where=text("lifted_at IS NULL")),
+        Index("ix_routing_holds_ends_at", ends_at.desc()),
+    )

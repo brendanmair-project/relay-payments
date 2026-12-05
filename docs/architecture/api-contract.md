@@ -279,6 +279,82 @@ Opens an incident by hand. Body `{"processor": "A" | "B" | null (optional), "tit
 
 Body `{"to": "triaged" | "resolved"}`. Only detected to triaged and triaged to resolved are allowed and return 200 with the updated Incident (`triaged_at` or `resolved_at` set). Any other move (for example detected to resolved, a repeat, or `to: "detected"`) is 409 `invalid_incident_transition` and changes nothing. A `to` outside the three statuses is 422; an unknown id is 404. Resolving frees the processor for a new incident.
 
+### Agent run (REL-69)
+
+The record of one run of the operations agent ([ops-agent.md](ops-agent.md)); an incident has at most one.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id`, `incident_id` | string (UUID) | |
+| `status` | string | `running`, `waiting`, `completed` or `failed` |
+| `is_final` | boolean | True for `completed` and `failed`; false while `running` or `waiting` |
+| `attempt` | integer | Starts at 1 |
+| `lease_expires_at` | string or null | |
+| `severity`, `cause`, `confidence` | string or null | `SEV1` to `SEV3`; `outage`, `timeouts`, `mixed`, `none`; `high`, `medium`, `low`; set once classified |
+| `started_at`, `finished_at` | string | `finished_at` is null until the run is final |
+
+### `GET /agent/runs`
+
+Requires `X-API-Key` (401 `unauthorized` without it). Lists runs, newest `started_at` first, at most 100, no cursor.
+
+| Query | Rule |
+|---|---|
+| `incident_id` | Optional UUID |
+| `status` | Optional; `running`, `waiting`, `completed` or `failed` |
+
+Response 200: `{"items": [AgentRunListItem, ...]}`: the Agent run plus `step_count` and `pending_action_count` (actions with status `pending` only; `executed`, `failed`, `rejected` and `expired` actions are final and not counted). An invalid filter is 422 `validation_failed`.
+
+### `GET /agent/runs/{id}`
+
+Requires `X-API-Key`. Returns the Agent run plus `steps` and `actions`. 404 `not_found` for an unknown id and for an id that is not a UUID; 422 `validation_failed` for an invalid `after_seq`.
+
+| Query | Rule |
+|---|---|
+| `after_seq` | Optional integer, 0 or more; only steps with `seq` greater than it are returned, so a viewer polls cheaply. Without it all steps are returned |
+
+A step has `seq` (ascending), `attempt`, `kind` (`detect`, `gather`, `classify`, `recommend`, `decision`, `action_result`, `note`), `inputs`, `output`, `rationale`, `source` (`rules` or `model`), `model`, `fallback_reason`, `confidence`, `duration_ms` and `created_at`. An action has `id`, `kind`, `params`, `status` (`pending`, `executed`, `failed`, `rejected`, `expired`), `is_final` (true unless `pending`), `rationale`, `confidence`, `proposed_at`, `expires_at`, `decided_at`, `decided_by`, `decision_reason`, `executed_at` `result` and `model_wording` (REL-71: the model's wording for the recommendation, kept apart from `rationale`, which is always the rules sentence; null when the model was not used or its wording was dropped, see below); all actions of the run are returned, oldest first.
+
+### `POST /agent/runs/{id}/actions/{action_id}/approve`
+
+Requires `X-API-Key` (401). Body optional: `{"decided_by": "console"}` (1 to 100 characters; default `console`, Relay has one static key, ADR-0002). Accepts only a `pending` action of that run and runs it once, only if its kind is on the ADR-0019 allowlist and its conditions still hold ([ops-agent.md](ops-agent.md) "Executing actions"). Response 200: the Action as `executed`, with `decided_by`, `decided_at`, `executed_at` and `result`. The effect and the decision are written as a `decision` step and an `action_result` step, and a `waiting` run returns to `running` so the agent evaluates the rules again.
+
+| Result of the action | Response |
+|---|---|
+| `triage_incident` | `result`: `incident_id`, `status` (`triaged`), `at` |
+| `resolve_incident` | `result`: `incident_id`, `status` (`resolved`), `at` |
+| `redrive_payments` | `result`: `redriven` (count) and `payments` (ids); re-drives each linked payment in `received` or retrying `failed` now (`last_driven_at` and a `payment.redriven` event) |
+| `hold_processor` | `result`: `hold_id`, `processor`, `minutes`, `starts_at`, `ends_at` |
+
+Errors: 404 `not_found` for an unknown run, an unknown action, an action of another run, or an id that is not a UUID. 409 `action_not_pending` (executed, failed, rejected or expired already: a retried approval changes nothing and repeats no effect; of two concurrent approvals exactly one runs); 409 `action_expired` (past `expires_at`, or its allowlist conditions no longer hold, for example the incident was resolved by hand, a hold is already active or nothing can be re-driven: the action is set `expired` with `decision_reason` `expired` or `no longer allowed: ...`); 409 `action_not_allowed` (the kind is not on the allowlist: the database CHECK makes this impossible for a stored action, the code checks it again; the action is set `rejected` with `decided_by` `system`); 409 `action_failed` (the effect raised: its changes are rolled back and the action is set `failed` with `result` `{"error": ...}`; it is not retried).
+
+### `POST /agent/runs/{id}/actions/{action_id}/reject`
+
+Requires `X-API-Key`. Body `{"reason": "..."}`, required, 1 to 500 characters after trimming (422 `validation_failed` otherwise). Accepts only a `pending` action; nothing runs. Response 200: the Action as `rejected` with `decided_by` `console`, `decided_at` and `decision_reason` set to the reason; a `decision` step records it. 404 `not_found` as for approve; 409 `action_not_pending`.
+
+### Routing hold (REL-71)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string (UUID) | |
+| `processor` | string | `A` or `B`: the processor that gets no new payment while the other is `preferred` |
+| `starts_at`, `ends_at` | string | A hold lasts more than 0 and at most 60 minutes |
+| `lifted_at`, `lifted_by` | string or null | Set when the hold is lifted early (`lifted_by` is the caller's label) or closed by the agent after `ends_at` (`lifted_by` `expired`) |
+| `action_id` | string or null | The approved `hold_processor` action that started it |
+| `created_at` | string | |
+| `is_active` | boolean | Open and not past `ends_at` |
+
+### `GET /routing/holds`
+
+Requires `X-API-Key`. Response 200: `{"active": [Hold, ...], "ended": [Hold, ...]}`: the active holds (at most one) and the last 20 ended ones, most recently ended first.
+
+### `POST /routing/holds/{id}/lift`
+
+Requires `X-API-Key`. Body optional `{"lifted_by": "console"}`. Ends an active hold now and returns the Hold (200). 404 `not_found` for an unknown id; 409 `hold_not_active` when it was lifted already or has ended.
+
+### The model's wording (REL-71, ADR-0019 decision 8)
+
+An action's `rationale` is always the rules sentence built from stored facts. The model's reasoning is stored in `model_wording` only when it contradicts none of: whether failover happened, whether recovery is recorded, which processor failed, and the stored counts (`app.agent.factcheck`). Otherwise `model_wording` is null and the `recommend` step (and the `classify` step) carries `fallback_reason` `reasoning_contradiction` with the contradicted fact (`failover`, `recovery`, `processor` or `count`) in `output.contradicted`.
+
 ### `GET /analytics`
 
 Figures for payments created in `[from, to)` (REL-37). Query: `from` and `to` (ISO 8601; a time without a zone is UTC; default the last 24 hours ending now), `processor` (`A` or `B`; keeps only payments with a `payment.routed` event for it, so a payment retried from A to B shows under both). `from` must be before `to` and the range at most 31 days; anything invalid is 422 `validation_failed`. The key is required.
@@ -296,7 +372,7 @@ Response 200:
 | `latency` | object | `count`, `p50_ms`, `p95_ms`, `p99_ms`: `payment.received` to `payment.final` over final payments (nearest rank) |
 | `processors` | object | `A` and `B` (only the filtered one with `processor`), each: `volume` (payments routed to it), `captured`, `failed`, `declined`, `success_rate` (the one success-rate definition, below; null when the processor handled no final payment), `latency` (the same percentiles over final payments it handled, `payments.processor`), `call_latency` (`count` and percentiles of `latency_ms` in its `attempt.*` events) and `failure_reasons` (count per reason of its `payment.failed` and `payment.declined` events) |
 | `revenue_recovered_by_rescue_path` | object | `retry`, `failover`, `redrive`, each `count` and `amount_minor_by_currency` (minor units, never mixed) |
-| `money_saved` | object | REL-64, defined in [metrics](../product/metrics.md). `payments_rescued` (`count` and `by_rescue_path` with `failover` and `retry`, each `count` and `amount_minor_by_currency`), `revenue_recovered` (`amount_minor_by_currency`, minor units per currency, never summed across currencies, and its `definition`) and `investigation_time_saved` (`estimated: true`, `label` "estimated against the 2-hour manual baseline", `baseline_seconds` 7200, `explained_failures`, `seconds_saved`, `definition`). A rescued payment failed an attempt on one processor and was captured on a later attempt; empty windows give zeros and empty objects. The time saved is an estimate against the ADR-0009 assumption, never measured time saved |
+| `money_saved` | object | REL-64, defined in [metrics](../product/metrics.md). `payments_rescued` (`count` and `by_rescue_path` with `failover` and `retry`, each `count` and `amount_minor_by_currency`), `protected_by_failover` (REL-73, ADR-0020: `count` and `amount_minor_by_currency` of payments whose first attempt was routed with reason `failover` or `held` and captured on it, `estimated: true`, `label` "estimated: without failover these payments would have gone to the failing processor", `definition`; never overlaps `payments_rescued`; empty window gives 0 and `{}`), `revenue_recovered` (`amount_minor_by_currency`, minor units per currency, never summed across currencies, and its `definition`) and `investigation_time_saved` (`estimated: true`, `label` "estimated against the 2-hour manual baseline", `baseline_seconds` 7200, `explained_failures`, `seconds_saved`, `definition`). A rescued payment failed an attempt on one processor and was captured on a later attempt; empty windows give zeros and empty objects. The time saved is an estimate against the ADR-0009 assumption, never measured time saved |
 | `time_to_explanation` | object | `{"available": false, "note": ...}` before any explanation exists; otherwise per `source` `count`, `p50_ms`, `p95_ms`, plus `all`, `fallback_rate`, `fallback_reasons` (count per stored `fallback_reason`), `backlog_max` and `backlog_end` |
 
 ### `GET /analytics/baseline`

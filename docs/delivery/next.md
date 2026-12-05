@@ -2,9 +2,9 @@
 
 # What to do next: Relay delivery plan
 
-Status source: GitHub status as of 2026-11-15T13:34:16Z.
+Status source: GitHub status as of 2026-12-05T03:58:09Z.
 
-Progress: 58 of 58 tasks done. Full order: [delivery-plan.md](delivery-plan.md). How to work a task: [workflow](../workflow/workflow.md).
+Progress: 69 of 70 tasks done. Full order: [delivery-plan.md](delivery-plan.md). How to work a task: [workflow](../workflow/workflow.md).
 
 ## In progress
 
@@ -12,7 +12,7 @@ Progress: 58 of 58 tasks done. Full order: [delivery-plan.md](delivery-plan.md).
 
 ## Ready now, in plan order
 
-- Nothing is ready: every open task waits on another.
+1. [REL-76](tasks/REL-76.md) Phase 6 exit review and release - Claude
 
 ## After that, in dependency order
 

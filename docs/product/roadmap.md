@@ -57,7 +57,7 @@ A complete vertical slice, small but end to end:
 - Any paid dependency has an owner decision recorded as an Accepted ADR; otherwise the feature works with free and open-source tooling.
 
 ## Phase 5 — Showcase polish
-Owner decisions of 2026-11-10 (ADR-0018, Proposed until the owner chooses a console direction):
+Owner decisions of 2026-11-10 (ADR-0018, Accepted; the owner chose the console direction):
 
 - The AI made visible: how each explanation was produced (the model, what it saw, its answer, the time taken and the rules cross-check), per failure (REL-63).
 - A money-saved headline: revenue recovered and investigation time saved, measured on the synthetic environment (REL-64).
@@ -70,6 +70,21 @@ Owner decisions of 2026-11-10 (ADR-0018, Proposed until the owner chooses a cons
 - Every number on that screen is measured on the synthetic environment, labelled "synthetic" (or "estimated against the 2-hour manual baseline" for time saved), and none is invented.
 - The outage story runs from one click.
 - The console passes axe with 0 violations at 1280, 375 and 320 px with no horizontal overflow.
+
+## Phase 6 — AI operations agent
+Owner decisions of 2026-11-15 ([ADR-0019](../decisions/0019-phase-6-operations-agent.md); design in `docs/architecture/ops-agent.md`):
+
+- An operations agent investigates every incident in fixed steps (detect, gather evidence, classify, recommend), recording each step with its evidence, the model or rules answer and a computed confidence (REL-69, REL-70).
+- It recommends one action at a time from a fixed allowlist (triage, hold traffic off a processor, re-drive stuck payments, resolve), and an action runs only after a person approves it in the console (REL-71).
+- The console shows the agent working live, with an operations dashboard and the agent in story mode (REL-72); the money-saved headline gains a "protected by failover" figure (REL-73).
+- Quality is measured on labelled seeded scenarios with deterministic checks, per model and rules path, against a rules-only baseline (REL-74).
+- A static hosted replay of a recorded run, with no backend, key or model, is prepared for Cloudflare Pages and published only with the owner's yes (REL-75, REL-76).
+
+**Exit criteria:**
+- Every incident in the seeded outage story gets a completed run whose steps show the evidence, the answer's source (model or rules) and a confidence, with the model reachable and with it down.
+- No action runs without approval, an action outside the allowlist is refused, and an approved action runs exactly once, shown by tests.
+- The evaluation reports cause, severity and action accuracy per path, with the fallback rate, against the rules-only baseline and a stated tolerance.
+- The replay plays the recorded run without a backend, contains no key, and passes axe with 0 violations at 1280, 375 and 320 px.
 
 ## Sequencing risk
 Later phases consume the event history designed in Phase 1. If the event schema is under-designed, expect rework; tracked as R1 in `docs/delivery/risk-register.md` (Low likelihood given the transactional outbox).

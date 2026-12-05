@@ -34,3 +34,5 @@ Write an ADR when a decision is expensive to reverse, resolves an open question,
 | 0016 | [Adaptive routing objective, experiment harness and algorithm](0016-adaptive-routing-objective-harness-and-algorithm.md) | Accepted |
 | 0017 | [Second adaptive iteration: a gated hybrid of rules and Thompson sampling](0017-gated-hybrid-routing-second-iteration.md) | Accepted |
 | 0018 | [Phase 5 showcase scope and the bolder-but-trustworthy UI direction](0018-phase-5-showcase-and-ui-direction.md) | Accepted |
+| 0019 | [Phase 6 operations agent: approval before action, fixed steps, deterministic evaluation](0019-phase-6-operations-agent.md) | Accepted |
+| 0020 | [A "protected by failover" figure in the Money saved headline](0020-protected-by-failover-figure.md) | Accepted |

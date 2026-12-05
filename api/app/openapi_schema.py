@@ -33,6 +33,12 @@ _INCIDENT_ENUMS: dict[str, list[str]] = {
     "source": ["rule", "manual"],
     "status": ["detected", "triaged", "resolved"],
 }
+_AGENT_RUN_ENUMS: dict[str, list[str]] = {
+    "status": ["running", "waiting", "completed", "failed"],
+    "severity": ["SEV1", "SEV2", "SEV3"],
+    "cause": ["outage", "timeouts", "mixed", "none"],
+    "confidence": ["high", "medium", "low"],
+}
 
 # Schema title -> property -> allowed values. Value sets come from the code (or the CHECK constraints it mirrors).
 ENUMS: dict[str, dict[str, list[str]]] = {
@@ -50,6 +56,19 @@ ENUMS: dict[str, dict[str, list[str]]] = {
     "IncidentResponse": _INCIDENT_ENUMS,
     "IncidentListItem": _INCIDENT_ENUMS,
     "IncidentDetailResponse": _INCIDENT_ENUMS,
+    "AgentRunResponse": _AGENT_RUN_ENUMS,
+    "AgentRunListItem": _AGENT_RUN_ENUMS,
+    "AgentRunDetailResponse": _AGENT_RUN_ENUMS,
+    "AgentStepResponse": {
+        "kind": ["detect", "gather", "classify", "recommend", "decision", "action_result", "note"],
+        "source": ["rules", "model"],
+        "confidence": ["high", "medium", "low"],
+    },
+    "AgentActionResponse": {
+        "kind": ["triage_incident", "hold_processor", "redrive_payments", "resolve_incident"],
+        "status": ["pending", "executed", "failed", "rejected", "expired"],
+        "confidence": ["high", "medium", "low"],
+    },
     "SubscriptionCreate": _SUBSCRIPTION_ENUMS,
     "SubscriptionResponse": _SUBSCRIPTION_ENUMS,
     "SubscriptionCreated": _SUBSCRIPTION_ENUMS,
@@ -80,6 +99,33 @@ ERRORS: dict[tuple[str, str], dict[int, list[str]]] = {
     ("get", "/payments/{payment_id}/explanation"): {**_KEY, **_NOT_FOUND, **_NOT_FINAL, **_INTERNAL},
     ("post", "/payments/{payment_id}/explanation/regenerate"): {**_KEY, **_NOT_FOUND, **_NOT_FINAL, **_INTERNAL},
     ("get", "/processors/health"): {**_KEY, **_INTERNAL},
+    ("get", "/agent/runs"): {**_KEY, **_INVALID, **_INTERNAL},
+    ("get", "/agent/runs/{run_id}"): {**_KEY, **_NOT_FOUND, **_INVALID, **_INTERNAL},
+    ("post", "/agent/runs/{run_id}/actions/{action_id}/approve"): {
+        **_MALFORMED,
+        **_KEY,
+        **_NOT_FOUND,
+        409: ["action_not_pending", "action_expired", "action_not_allowed", "action_failed"],
+        **_INVALID,
+        **_INTERNAL,
+    },
+    ("post", "/agent/runs/{run_id}/actions/{action_id}/reject"): {
+        **_MALFORMED,
+        **_KEY,
+        **_NOT_FOUND,
+        409: ["action_not_pending"],
+        **_INVALID,
+        **_INTERNAL,
+    },
+    ("get", "/routing/holds"): {**_KEY, **_INTERNAL},
+    ("post", "/routing/holds/{hold_id}/lift"): {
+        **_MALFORMED,
+        **_KEY,
+        **_NOT_FOUND,
+        409: ["hold_not_active"],
+        **_INVALID,
+        **_INTERNAL,
+    },
     ("get", "/incidents"): {**_KEY, **_INVALID, **_INTERNAL},
     ("post", "/incidents"): {**_MALFORMED, **_KEY, 409: ["incident_already_open"], **_INVALID, **_INTERNAL},
     ("get", "/incidents/{incident_id}"): {**_KEY, **_NOT_FOUND, **_INTERNAL},

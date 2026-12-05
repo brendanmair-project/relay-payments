@@ -21,8 +21,8 @@ function Currencies({ byCurrency }: { byCurrency: Record<string, number> }) {
 function Figures({ saved }: { saved: MoneySaved }) {
   const rescued = saved.payments_rescued;
   const time = saved.investigation_time_saved;
-  const failover = rescued.by_rescue_path.failover?.count ?? 0;
-  const retry = rescued.by_rescue_path.retry?.count ?? 0;
+  const protectedFigure = saved.protected_by_failover;
+  const noneProtected = Object.keys(protectedFigure.amount_minor_by_currency).length === 0;
   const none = Object.keys(saved.revenue_recovered.amount_minor_by_currency).length === 0;
   return (
     <>
@@ -39,7 +39,19 @@ function Figures({ saved }: { saved: MoneySaved }) {
         <div role="group" aria-labelledby="fig-rescued" className="figure">
           <h3 id="fig-rescued">Payments rescued</h3>
           <p className="big mono">{rescued.count}</p>
-          <p className="fine">{`${failover} by failover, ${retry} by retry`}</p>
+          <p className="fine">{`${rescued.count} rescued after a failed attempt`}</p>
+        </div>
+        <div role="group" aria-labelledby="fig-protected" className="figure">
+          <h3 id="fig-protected">Protected by failover</h3>
+          <p className="big mono">{protectedFigure.count}</p>
+          {noneProtected ? (
+            <p>No payments protected by failover in the last 24 hours yet.</p>
+          ) : (
+            <Currencies byCurrency={protectedFigure.amount_minor_by_currency} />
+          )}
+          <p className="fine">
+            <span className="lab">{protectedFigure.label}</span>
+          </p>
         </div>
         <div role="group" aria-labelledby="fig-time" className="figure">
           <h3 id="fig-time">Investigation time saved</h3>
@@ -53,6 +65,7 @@ function Figures({ saved }: { saved: MoneySaved }) {
       <details className="how">
         <summary>How these are counted</summary>
         <p>{saved.revenue_recovered.definition}</p>
+        <p>{protectedFigure.definition}</p>
         <p>{time.definition}</p>
       </details>
     </>
@@ -65,13 +78,16 @@ function BeforeAfter({ baseline }: { baseline: BaselineData | null }) {
     return <p className="note">Baseline unavailable: the REL-30 results file was not found or could not be read.</p>;
   return (
     <>
-      <div className="ba">
+      <div className="ba ba-pair">
         <div>
           <p className="mono">{`Static routing: ${baseline.success_rate_static_pct.toFixed(1)}%`}</p>
           <div className="meter" aria-hidden="true">
             <span className="fill muted-fill" style={{ width: `${baseline.success_rate_static_pct}%` }} />
           </div>
         </div>
+        <p className="mono ba-delta" aria-label={`Uplift: ${baseline.uplift_pp.toFixed(1)} percentage points`}>
+          {`▲ +${baseline.uplift_pp.toFixed(1)} pp`}
+        </p>
         <div>
           <p className="mono">{`With Relay: ${baseline.success_rate_relay_pct.toFixed(1)}%`}</p>
           <div className="meter" aria-hidden="true">
@@ -83,6 +99,21 @@ function BeforeAfter({ baseline }: { baseline: BaselineData | null }) {
         {`Success rate across the same seeded payments while Processor A was down: +${baseline.uplift_pp.toFixed(1)} percentage points. Committed outage demo, run ${baseline.run}, seed ${baseline.seed}; ${baseline.baseline_description}.`}
       </p>
     </>
+  );
+}
+
+/** The live console's page headline: the committed baseline's result as one sentence, so the message comes first.
+ * Until the baseline loads (or when it is missing) the headline is the product name. Needs AnalyticsProvider. */
+export function ValueHeadline() {
+  const { baseline } = useAnalytics();
+  if (baseline === null || !baseline.available) return <h1 className="value-headline">Relay payments console</h1>;
+  return (
+    <h1 className="value-headline">
+      {"During a processor outage, static routing approved "}
+      <mark>{`${baseline.success_rate_static_pct.toFixed(1)}%`}</mark>
+      {" of payments. Relay approved "}
+      <mark>{`${baseline.success_rate_relay_pct.toFixed(1)}%`}</mark>.
+    </h1>
   );
 }
 

@@ -28,7 +28,7 @@ We will adopt the following tools and CI scope, because they cover every planned
 | mypy | 2.3.1 | MIT | Python type check (`mypy app`) | `api-lint` |
 | pytest-cov | 7.1.0 | MIT | Coverage report for pytest; a 90% gate on the domain and idempotency modules from REL-13 (see Coverage below), project-wide threshold set in REL-32 | `api-tests` |
 | pip-audit | 2.10.1 | Apache-2.0 | Known-vulnerability audit of pinned Python dependencies | `audit` |
-| ESLint with `eslint-config-next` | 9.39.5 / 16.4.3 | MIT | TypeScript and React lint | `web-check` |
+| ESLint with `eslint-config-next` | 9.39.5 / 16.4.6 | MIT | TypeScript and React lint | `web-check` |
 | Prettier | 3.9.9 | MIT | Frontend format check | `web-check` |
 | Vitest with `@vitejs/plugin-react` and jsdom | 5.0.3 / 6.1.1 / 30.1.1 | MIT | Frontend unit and component tests | `web-test` |
 | Testing Library (`@testing-library/react`, `@testing-library/jest-dom`) | 16.3.3 / 7.0.1 | MIT | Component queries and assertions | `web-test` |
@@ -107,3 +107,5 @@ Deferred: a project-wide coverage threshold (set in REL-32 from the Phase 1 base
 - Validate with: REL-13's first green run on a pull request; the run time against the estimate at REL-32.
 - Revisit when: the account's Actions minutes pass half the allowance in a month, Starlette drops `httpx`, or the repository goes public.
 - Reversal/migration cost: Low; each tool is replaceable on its own.
+
+Amendment 2026-11-17 (REL-75, owner-approved): `eslint-config-next` follows Next.js to 16.4.6 (MIT; ADR-0011 amendment of the same date).

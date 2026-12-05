@@ -19,6 +19,10 @@ def test_metadata_tables_and_columns_match_the_live_schema(conn: Connection) -> 
         "webhook_deliveries",
         "webhook_consumer_state",
         "webhook_delivery_attempts",
+        "agent_runs",
+        "agent_steps",
+        "agent_actions",
+        "routing_holds",
     }
     for table in Base.metadata.tables.values():
         live = {

@@ -78,6 +78,7 @@ services:
       HEALTH_WINDOW_SECONDS: ${HEALTH_WINDOW_SECONDS:-60}
       HEALTH_MIN_ATTEMPTS: ${HEALTH_MIN_ATTEMPTS:-5}
       HEALTH_ERROR_THRESHOLD: ${HEALTH_ERROR_THRESHOLD:-0.5}
+      REDRIVE_AFTER_SECONDS: ${REDRIVE_AFTER_SECONDS:-30}
       BASELINE_RESULTS_PATH: ${BASELINE_RESULTS_PATH:-/app/baseline/results.json}
       WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-webhook-sink,localhost,127.0.0.1}
       METRICS_PORT: ${METRICS_PORT:-9100}
@@ -217,6 +218,40 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import time,sys,os; sys.exit(0 if time.time() - os.path.getmtime('/tmp/incidents-heartbeat') < 30 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Operations agent (REL-70, ADR-0019, ops-agent.md): polls for unresolved incidents, starts one run each and works it
+  # in fixed steps (detect, gather, classify, recommend) under a lease, with the local model cross-checked by rules. It
+  # never runs in the payment worker, the explainer or the api, so a slow or hung model cannot delay payment
+  # processing (PR-33). It reads only the database, the model address and its AGENT_* settings (no API key), and
+  # publishes no port. Heartbeat as for the worker.
+  agent:
+    logging: *default-logging
+    <<: *api-image
+    command: ["python", "-m", "app.agent"]
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://relay:relay@postgres:5432/relay}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-granite3.3:2b}
+      AGENT_POLL_SECONDS: ${AGENT_POLL_SECONDS:-2}
+      AGENT_RECHECK_SECONDS: ${AGENT_RECHECK_SECONDS:-30}
+      AGENT_LEASE_SECONDS: ${AGENT_LEASE_SECONDS:-60}
+      AGENT_RUN_RETENTION_DAYS: ${AGENT_RUN_RETENTION_DAYS:-30}
+      AGENT_MODEL_TIMEOUT_SECONDS: ${AGENT_MODEL_TIMEOUT_SECONDS:-20}
+      REDRIVE_AFTER_SECONDS: ${REDRIVE_AFTER_SECONDS:-30}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time,sys,os; sys.exit(0 if time.time() - os.path.getmtime('/tmp/agent-heartbeat') < 30 else 1)"]
       interval: 5s
       timeout: 5s
       retries: 20

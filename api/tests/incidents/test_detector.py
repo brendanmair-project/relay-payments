@@ -243,7 +243,7 @@ def test_concurrent_detectors_open_one_incident(factory: Factory, redis_client: 
     for _ in range(3):
         with factory.begin() as session:
             session.execute(
-                sa.text("TRUNCATE incidents, incident_detector_state, incident_payments, incident_summaries")
+                sa.text("TRUNCATE incidents, incident_detector_state, incident_payments, incident_summaries CASCADE")
             )
         redis_client.delete(STREAM)
         first = make(factory, redis_client, "d1")

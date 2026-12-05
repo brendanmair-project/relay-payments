@@ -11,7 +11,8 @@ the failover threshold stays `preferred`, so it is inside the zone; a rate equal
   processor and reason (`initial` or `failover`). When one processor is `avoided` the failover rule keeps priority
   even if the other is in the zone.
 
-Retries stay as `rules` does them (`decide_retry`). Nothing is kept in the process.
+An active hold comes first (`app.routing.holds`, REL-71). Retries stay as `rules` does them (`decide_retry`). Nothing is
+kept in the process.
 """
 
 import os
@@ -22,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.routing import adaptive, registry
 from app.routing.config import health_settings
 from app.routing.health import AVOIDED, compute_health
+from app.routing.holds import held_decision
 from app.routing.registry import RouteDecision, Strategy
 from app.routing.router import decide_rules
 
@@ -37,6 +39,9 @@ def decide_hybrid(session: Session, payment: Any = None) -> RouteDecision:
     gate = hybrid_gate()
     min_attempts = health_settings().min_attempts
     health = compute_health(session)
+    held = held_decision(session, health)  # an active hold comes first (REL-71)
+    if held is not None:
+        return held
     zone = [
         name
         for name, h in health.items()

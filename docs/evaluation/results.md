@@ -63,3 +63,23 @@ Measured results with the commit, data and command that produced them. All data 
 - What: one seeded outage scenario (`processor-a-outage`, seed 7, 300 payments, Processor A down for payments 100 to 199) run once with `ROUTING_STRATEGY=static` (the baseline: Processor A only, no failover, no retry) and once with Relay routing, from the same reset state and the same payment references. All data is synthetic.
 - Command (from `projects/professional/relay`, with `RELAY_API_KEY` set and the host Ollama running): `python scripts/outage_demo.py --seed 7 --runs 3`; it runs `python -m app.demo.reset` in the api image between runs and leaves the stack up (`docker compose down -v` to remove it).
 - Results, metric definitions, the 2-hour manual-reconstruction assumption, the reproducibility table and per-run raw outcomes: `docs/evaluation/outage-demo/` (`results.md`, `results.json`, `run<N>-<mode>.outcomes.json`, `run<N>-<mode>.report.json`).
+
+## Protected by failover, reproducibility on the seeded story (REL-73, 2026-11-16)
+
+- What: the `protected_by_failover` figure of `money_saved` (ADR-0020) over the seeded outage story (`POST /control/story/run`: 90 synthetic payments, seed 66, Processor A down from payment 25 to 65). Each run started from `docker compose down -v` and `docker compose up -d --wait` with `OLLAMA_URL=http://127.0.0.1:9` (rules text explanations), then the figure was read from `GET /analytics` (default 24-hour window) after the run finished. All data is synthetic. The figure is an estimate (it assumes each protected payment would have failed on the avoided processor), labelled as such.
+- Tolerance (PR-18, ADR-0020 decision 5): the spread over three runs.
+
+| Run | Protected count | Protected amount (minor units) | Payments rescued (for reference) |
+|---|---|---|---|
+| 1 | 15 | GBP 457800, USD 1437547 | 24 |
+| 2 | 15 | GBP 457800, USD 1437547 | 24 |
+| 3 | 15 | GBP 457800, USD 1437547 | 24 |
+
+- Result: spread 0 payments and 0 minor units in every currency over three runs, so the figure is reproducible within the 1% tolerance of `docs/product/metrics.md`. Protected and rescued payments are different payments (15 and 24 of 90); revenue recovered holds only the rescued ones.
+- Limit: three runs of one seed on one machine show repeatability, not that the estimate matches what Processor A would have done.
+
+## Agent evaluation (REL-74, 2026-11-16)
+
+- What: the operations agent scored on 5 labelled, seeded scenarios (Processor A outage, both processors down, timeout storm, decline spike, quiet) with deterministic deepeval checks (detection, cause, severity, actions, step completeness), per path (model answer used or rules answer used), the fallback rate, the share of model wording dropped by the fact check, a rules-only baseline and the spread over 3 seeded model repeats. All data is synthetic.
+- Where: [agent-evaluation.md](agent-evaluation.md) (generated from the 20 recorded runs in `agent-eval/runs/`); method and setup in `eval/README.md`; command `python scripts/agent_eval.py` (host, Docker and the local model), then `python eval/report.py`.
+- Headline: detection 1.00 in every run; the agent's cause was wrong for Processor A in `both-outage` (rules said `mixed` for an injected outage); the rules answer replaced the model's in 74% of classify steps, so the model stack and the rules-only baseline score the same; the scores repeated exactly over 3 repeats while the fallback rate moved by up to 0.50.

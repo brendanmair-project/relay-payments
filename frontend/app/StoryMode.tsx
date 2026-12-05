@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { AgentRunListItem } from "./lib/agent";
 import type { Payment, ProcessorHealth } from "./lib/types";
 
 const POLL_MS = 1000;
@@ -18,8 +19,14 @@ type Run = {
   error_code: string | null;
 };
 
-// What the console's own data adds to the run state; each fact latches for the rest of the run.
-type Seen = { avoided: boolean; explained: boolean };
+// What the console's own data adds to the run state. `avoided` and `explained` latch for the rest of the run; the
+// agent's state (REL-72) is read afresh each time, so it follows the agent's run: investigating, then waiting for the
+// person to approve, then back to the earlier captions once the action is decided.
+type Seen = { avoided: boolean; explained: boolean; agent?: "investigating" | "waiting" };
+
+export const AGENT_INVESTIGATES =
+  "The AI agent investigates: it gathers evidence, classifies severity and recommends a fix";
+export const AGENT_WAITING = "Waiting for your approval: nothing runs until you approve";
 
 function readRun(body: unknown): Run | null {
   const b = body as Partial<Run> | null;
@@ -43,12 +50,31 @@ export function captionFor(run: Run, seen: Seen): string {
     default:
       return "";
   }
+  if ((run.phase === "outage" || run.phase === "recovering") && seen.agent === "waiting") return AGENT_WAITING;
+  if ((run.phase === "outage" || run.phase === "recovering") && seen.agent === "investigating")
+    return AGENT_INVESTIGATES;
   if (run.phase === "outage") {
     if (seen.explained) return "Explanations arriving";
     return seen.avoided ? "Relay routing to Processor B" : "Processor A failing";
   }
   if (run.phase === "recovering") return seen.explained ? "Explanations arriving" : "Relay routing to Processor B";
   return "Payments flowing";
+}
+
+// The agent's state for runs that started after the outage began: a pending action means it waits for the person,
+// a running run means it is investigating. Anything unreadable counts as no agent state.
+async function readAgent(outageAt: string): Promise<Seen["agent"]> {
+  try {
+    const res = await fetch("/api/agent/runs", { cache: "no-store" });
+    if (!res.ok) return undefined;
+    const { items } = (await res.json()) as { items: AgentRunListItem[] };
+    const runs = items.filter((r) => !r.is_final && r.started_at >= outageAt);
+    if (runs.some((r) => r.pending_action_count > 0)) return "waiting";
+    if (runs.some((r) => r.status === "running")) return "investigating";
+  } catch {
+    /* No agent state this time; the next poll tries again. */
+  }
+  return undefined;
 }
 
 const isActive = (run: Run | null) => run !== null && (run.state === "running" || run.state === "stopping");
@@ -109,6 +135,8 @@ export default function StoryMode({ intervalMs = POLL_MS }: { intervalMs?: numbe
           }
         }
       }
+      const agent = await readAgent(outageAt);
+      if (agent !== current.agent) current = { ...current, agent };
       if (mounted.current && current !== seenRef.current) remember(current);
     },
     [remember],
