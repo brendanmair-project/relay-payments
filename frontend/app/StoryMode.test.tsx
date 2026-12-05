@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import StoryMode from "./StoryMode";
+import { listRunning, listWaiting } from "../tests/fixtures/agent";
 
 type Run = {
   state: string;
@@ -36,6 +37,7 @@ const server = {
   startAnswer: null as Response | null,
   avoided: false,
   payments: [] as unknown[],
+  agentRuns: [] as unknown[],
 };
 const fetchMock = vi.fn();
 
@@ -58,6 +60,7 @@ beforeEach(() => {
   server.startAnswer = null;
   server.avoided = false;
   server.payments = [];
+  server.agentRuns = [];
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -73,6 +76,7 @@ beforeEach(() => {
       }
       return json(server.run);
     }
+    if (url.startsWith("/api/agent/runs")) return json({ items: server.agentRuns });
     if (url === "/api/processors/health") return json(health());
     if (url.startsWith("/api/payments?")) return json({ items: server.payments, next_cursor: null });
     if (url.endsWith("/explanation")) return json({ payment_id: "p1", source: "rules", text: "x" });
@@ -217,5 +221,58 @@ describe("StoryMode", () => {
     server.run = run({ state: "finished", phase: "done", switches: [ON, OFF] });
     await waitFor(() => expect(seen.at(-1)).toBe(false));
     window.removeEventListener("relay:story", listener);
+  });
+  // REL-72: the agent's two steps follow the agent's run state, never a timer.
+  const INVESTIGATES = "The AI agent investigates: it gathers evidence, classifies severity and recommends a fix";
+  const WAITING = "Waiting for your approval: nothing runs until you approve";
+  const sinceOutage = { started_at: "2026-11-14T10:00:30.000Z" };
+
+  it("shows the agent investigating while its run is running during the outage", async () => {
+    server.run = run({ state: "running", phase: "outage", sent: 30, switches: [ON] });
+    server.avoided = true;
+    server.agentRuns = [{ ...listRunning.items[0], ...sinceOutage }];
+    render(<StoryMode intervalMs={10} />);
+    await waitFor(() => expect(caption()).toHaveTextContent(INVESTIGATES));
+  });
+
+  it("shows Waiting for your approval while the agent has an action pending, and goes back once it is decided", async () => {
+    server.run = run({ state: "running", phase: "outage", sent: 30, switches: [ON] });
+    server.avoided = true;
+    server.agentRuns = [{ ...listWaiting.items[0], ...sinceOutage }];
+    render(<StoryMode intervalMs={10} />);
+    await waitFor(() => expect(caption()).toHaveTextContent(WAITING));
+    server.agentRuns = [{ ...listWaiting.items[0], ...sinceOutage, pending_action_count: 0 }];
+    await waitFor(() => expect(caption()).toHaveTextContent("Relay routing to Processor B"));
+  });
+
+  it("puts the agent captions after Relay routing to Processor B", async () => {
+    server.run = run({ state: "running", phase: "outage", sent: 30, switches: [ON] });
+    render(<StoryMode intervalMs={10} />);
+    await waitFor(() => expect(caption()).toHaveTextContent("Processor A failing"));
+    server.avoided = true;
+    await waitFor(() => expect(caption()).toHaveTextContent("Relay routing to Processor B"));
+    server.agentRuns = [{ ...listRunning.items[0], ...sinceOutage }];
+    await waitFor(() => expect(caption()).toHaveTextContent(INVESTIGATES));
+    server.agentRuns = [{ ...listWaiting.items[0], ...sinceOutage }];
+    await waitFor(() => expect(caption()).toHaveTextContent(WAITING));
+  });
+
+  it("ignores an agent run that started before this outage", async () => {
+    server.run = run({ state: "running", phase: "outage", sent: 30, switches: [ON] });
+    server.avoided = true;
+    server.agentRuns = [{ ...listWaiting.items[0], started_at: "2026-11-13T10:00:00.000Z" }];
+    render(<StoryMode intervalMs={10} />);
+    await waitFor(() => expect(caption()).toHaveTextContent("Relay routing to Processor B"));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+    expect(caption()).not.toHaveTextContent(WAITING);
+  });
+
+  it("keeps Money recovered as the last caption whatever the agent is doing", async () => {
+    server.run = run({ state: "finished", phase: "done", sent: 90, switches: [ON, OFF] });
+    server.agentRuns = [{ ...listWaiting.items[0], ...sinceOutage }];
+    render(<StoryMode intervalMs={10} />);
+    await waitFor(() => expect(caption()).toHaveTextContent("Money recovered"));
   });
 });

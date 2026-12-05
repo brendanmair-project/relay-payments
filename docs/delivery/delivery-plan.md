@@ -47,6 +47,7 @@ Task status lives in GitHub Issues, one issue per task id.
 | Phase 3 - Integrations | REL-57 to REL-42 | 5 |
 | Phase 4 - Optimization | REL-58 to REL-61 | 7 |
 | Phase 5 - Showcase polish | REL-62 to REL-67 | 6 |
+| Phase 6 | REL-68 to REL-79 | 12 |
 
 ## Setup
 
@@ -1746,3 +1747,319 @@ Out of scope:
 - No paid services or hosted AI APIs
 - No test weakening
 - No claim or number that the project's files do not support; synthetic results stay labelled
+
+## Phase 6
+
+| ID | Task | Owner | Depends on | Checks |
+| --- | --- | --- | --- | --- |
+| REL-68 | Phase 6 decisions and the operations agent design | Claude | REL-67 | `docs-review`, `owner-confirm` |
+| REL-69 | Agent run record and read API | Claude | REL-68 | `api-tests`, `api-lint` |
+| REL-70 | Agent investigation pipeline | Claude | REL-69 | `api-tests`, `api-lint`, `stack-smoke` |
+| REL-71 | Approval and allowlisted actions | Claude | REL-70 | `api-tests`, `api-lint`, `stack-smoke` |
+| REL-72 | Console: live agent view and operations dashboard | Claude | REL-71 | `web-check`, `web-test`, `e2e`, `api-tests`, `api-lint` |
+| REL-73 | Protected-by-failover figure | Claude | REL-68 | `api-tests`, `api-lint`, `web-check`, `web-test`, `e2e` |
+| REL-74 | Agent evaluation set | Claude | REL-71 | `api-tests`, `api-lint`, `sim-tests` |
+| REL-77 | Agent fixes from the evaluation | Claude | REL-74 | `api-tests`, `api-lint`, `sim-tests` |
+| REL-75 | Recorded runs and the static hosted replay | Claude | REL-72, REL-73, REL-77 | `web-check`, `web-test`, `e2e`, `api-tests` |
+| REL-78 | Replay redesign and a run-your-own simulation in the browser | Claude | REL-75 | `web-check`, `web-test`, `e2e` |
+| REL-76 | Phase 6 exit review and release | Claude | REL-75, REL-78 | `docs-review`, `owner-confirm`, `ci-green` |
+| REL-79 | Customer deployment engagement (FDE case) | Claude | REL-76 | `docs-review`, `ci-green` |
+
+### REL-68: Phase 6 decisions and the operations agent design
+
+- Owner: Claude
+- Depends on: REL-67
+- Labels: phase-6, decision, agent
+- Paths: `docs/`, `AGENTS.md`
+
+Acceptance:
+- [ ] Owner decisions 2026-11-15 (Phase 6) are recorded as ADR-0019: the agent investigates every incident, classifies its severity and recommends a resolution; an action with real effects runs only after a person approves it in the console, and only from a fixed allowlist; every step is recorded
+- [ ] Owner decision 2026-11-15: code runs the investigation as fixed steps (detect, gather evidence, classify, recommend); the local model (granite3.3:2b, ADR-0010) writes the reasoning and the classification, cross-checked by rules as in ADR-0013, so a run works and repeats with the model unreachable
+- [ ] Owner decision 2026-11-15: quality is measured on a labelled set of seeded incident scenarios with deterministic checks scored with deepeval, no AI judge; deepeval is a development-only dependency pinned exactly with its licence checked at that version (ADR-0011 rule)
+- [ ] Owner decision 2026-11-15: Phase 6 ends with a static hosted replay (console, story mode, an operations dashboard and the agent's steps) prepared for Cloudflare Pages; publishing it needs the owner's yes
+- [ ] The action allowlist (for example: move the incident to mitigating or resolved, hold new traffic off a processor for a set time, re-drive stuck payments now) and each action's effect, undo and expiry are proposed in ADR-0019 and accepted by the owner before REL-71
+- [ ] `docs/architecture/ops-agent.md` designs the run record (runs, steps with inputs, output, rationale, confidence, source model or rules, duration; actions with their approval state), what happens on a duplicate, late, lost or crashed run, and the access rule for every new endpoint; it fixes the severity levels (a decided list, for example SEV1 to SEV3 with the rule for each) and defines confidence as a value computed from stored evidence (rules and model agreement, evidence counts), never the model's own self-report; `docs/product/roadmap.md` gains a Phase 6 section with exit criteria
+
+Steps:
+1. **Write ADR-0019** - Record the four owner decisions and propose the action allowlist.
+2. **Design the agent** - Run record, step list, approval flow, failure handling and endpoint access rules.
+3. **Add the Phase 6 roadmap section** - Scope and exit criteria; owner confirms the allowlist.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-69: Agent run record and read API
+
+- Owner: Claude
+- Depends on: REL-68
+- Labels: phase-6, backend, agent
+- Paths: `api/app/`, `api/migrations/`, `api/tests/`, `docs/architecture/`, `docs/guides/`
+
+Acceptance:
+- [ ] An Alembic migration adds the run, step and action tables of the REL-68 design; steps are append-only; at most one run per incident is enforced by a unique constraint, with a concurrent-insert test
+- [ ] `GET /agent/runs` (filter by incident and status) and `GET /agent/runs/{id}` (the run with its ordered steps and actions) require `X-API-Key`; the API contract, data model and generated OpenAPI reference are updated in the same pull request
+- [ ] Run and action statuses tell final from in-progress (a run: running, waiting, completed, failed; an action: pending, executed, failed, rejected, expired; design in `docs/architecture/ops-agent.md`) in storage, the API and every count
+- [ ] The demo reset clears agent runs with the rest of the demo data, so a clean story run starts empty
+- [ ] Retention: runs older than the configured window are trimmed by the existing cleanup path, with a test
+- [ ] Tests: migration up and down, the ordering of steps, the unique run per incident, and the 401, 404 and 422 answers
+
+Steps:
+1. **Write failing tests** - Migration, constraints and read endpoints.
+2. **Add the tables and migration** - Run, step and action tables.
+3. **Add the read endpoints** - List and detail with the contract updated.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-70: Agent investigation pipeline
+
+- Owner: Claude
+- Depends on: REL-69
+- Labels: phase-6, backend, agent, ai
+- Paths: `api/app/`, `api/tests/`, `docker-compose.yml`, `docs/architecture/`, `scripts/`
+
+Acceptance:
+- [ ] The agent runs in its own `agent` compose service with a restart policy, never inside the payment worker or the explainer, and a test proves a slow or hung model does not delay payment processing (PR-33)
+- [ ] It starts a run for each newly opened incident (the incidents stream or a poll), and a duplicate, late or replayed incident never starts a second run; a run left unfinished by a crash is resumed or closed as failed by a sweep, so no run waits forever; every step write carries the run attempt, and a result from an abandoned attempt never changes the current one (PR-3)
+- [ ] Steps, in order: detect (the incident and its trigger), gather (processor health over the window, linked payments, failure reasons and counts, recent analytics), classify (severity from rules, with the model's classification cross-checked and the rules answer used when they disagree), recommend (one action from the allowlist, with a reason); each step stores its inputs, output, rationale, confidence, source (model or rules) and duration
+- [ ] The model never receives a payment description (ADR-0012); with the model unreachable every run completes on rules with `source: rules`
+- [ ] Tests: each step on recorded fixtures from the running stack (not invented payloads), the duplicate and crash cases, and the model-down path; a live check with the outage story shows a completed run for the Processor A incident
+
+Steps:
+1. **Write failing tests** - Steps, idempotency, crash recovery, model down and isolation.
+2. **Build the agent service** - Compose service, run start and resume sweep.
+3. **Build the investigation steps** - Detect, gather, classify with cross-check, recommend.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-71: Approval and allowlisted actions
+
+- Owner: Claude
+- Depends on: REL-70
+- Labels: phase-6, backend, agent, security
+- Paths: `api/app/`, `api/migrations/`, `api/tests/`, `docs/architecture/`, `docs/guides/`, `docs/decisions/`
+
+Acceptance:
+- [ ] `POST /agent/runs/{id}/actions/{action_id}/approve` and `.../reject` require `X-API-Key`, accept only a pending action, and record who decided and when; an action runs only after approval and only if it is on the ADR-0019 allowlist
+- [ ] Each action executes idempotently (a retried approval or a redelivered command never repeats its effect, PR-2), records its result as a step, and an expiring action (for example a traffic hold) ends on time with a test
+- [ ] Every decision and effect is written to the audit trail and appears in the run's steps; a rejected action records the reason
+- [ ] Tests: approve, reject, double approve, approve after expiry, an action not on the allowlist refused, and each action's effect on the running stack
+- [ ] Owner decision 2026-11-15 (after the REL-70 live check, recorded as an ADR-0019 amendment): the recommendation leads with the rules sentence built from stored facts; the model's wording is kept as a separate, labelled field and dropped (with a recorded `fallback_reason`, for example `reasoning_contradiction`) when it contradicts a stored fact: failover happened or not, recovery recorded or not, the processor named, and the linked counts; tests cover each contradiction and an agreeing text
+- [ ] Carried from REL-70: the agent expires a pending action as soon as it is no longer allowed (not only past `expires_at`), and the hold rule checks for an active hold once `routing_holds` exists
+
+Steps:
+1. **Write failing tests** - Approval rules, idempotency, expiry and the allowlist.
+2. **Add approval endpoints** - Approve and reject with the audit trail.
+3. **Implement the allowlisted actions** - Each action with its effect, undo and expiry.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-72: Console: live agent view and operations dashboard
+
+- Owner: Claude
+- Depends on: REL-71
+- Labels: phase-6, ui, agent
+- Paths: `frontend/app/`, `frontend/tests/`, `docs/architecture/`, `docs/guides/`, `api/app/agent/`, `api/tests/agent/`
+
+Acceptance:
+- [ ] The recommendation shows the rules sentence first; the model's wording appears below it, labelled as the model's, only when it passed the fact check (owner decision 2026-11-15)
+- [ ] An agent panel shows each run as a live step timeline (what it saw, decided and why, the confidence and whether the model or the rules answered), updating while the run progresses, with motion only in response to new steps and respecting reduced motion
+- [ ] Approve and reject buttons call a same-origin console server route that holds the key and follows the ADR-0012 host and origin rules; the key never reaches the browser, with a test
+- [ ] Every run and action state (running, completed, failed, model unreachable, waiting for approval, rejected, expired, no incident) has its own console state with text, never colour alone
+- [ ] An operations dashboard section shows open incidents, their severity, the agent's status and actions waiting for approval
+- [ ] The outage story mode includes the agent: a caption step for the agent's investigation and the approval
+- [ ] Accessibility: axe 0 violations at 1280, 375 and 320 px in the idle, running and waiting-for-approval states, no horizontal overflow; screenshots at desktop and phone width
+- [ ] Found while capturing REL-72 fixtures (2026-11-16): after a person rejects a recommendation, the agent recommended the same action again at once. After a rejection, the agent does not recommend the same action kind for that incident for 30 minutes (the recommendation window), and the step says so; a test covers it
+- [ ] The routed reason `held` reads in plain words in the payment timeline (`frontend/app/lib/format.ts`)
+
+Steps:
+1. **Write failing tests** - Panel states, route access rules, e2e approve flow and axe states.
+2. **Build the agent panel and route** - Live step timeline with approve and reject.
+3. **Add the operations dashboard and story step** - Incidents, severity, waiting actions.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-73: Protected-by-failover figure
+
+- Owner: Claude
+- Depends on: REL-68
+- Labels: phase-6, metrics, ui, decision
+- Paths: `api/app/`, `api/tests/`, `frontend/app/`, `frontend/tests/`, `docs/`
+
+Acceptance:
+- [ ] Owner decision 2026-11-15: add a 'protected by failover' figure: payments sent straight to Processor B while A was avoided, which would otherwise have gone to the failing processor; its definition, baseline and labels are recorded in a decision record before code
+- [ ] The figure is computed from stored events, labelled synthetic or estimated, kept separate from 'revenue recovered' so nothing is counted twice, and reported with its reproducibility tolerance on the seeded story run (PR-18)
+- [ ] Tests: the computation on recorded events, no double counting with rescued payments, and the headline's axe check at 1280, 375 and 320 px
+
+Steps:
+1. **Write the decision record** - Definition, baseline, labels and no double counting.
+2. **Write failing tests** - Computation and headline.
+3. **Compute and show the figure** - API field and headline tile.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-74: Agent evaluation set
+
+- Owner: Claude
+- Depends on: REL-71
+- Labels: phase-6, ai, evaluation, agent
+- Paths: `api/app/`, `api/tests/`, `scripts/`, `simulator/generator/`, `docs/evaluation/`, `docs/decisions/`, `.github/workflows/`
+
+Acceptance:
+- [ ] A labelled set of seeded scenarios (at least: Processor A outage, Processor B outage, a timeout storm, a decline spike that must not be called an outage, and a recovery) with the expected cause, severity and recommended action for each
+- [ ] deepeval (development-only, pinned exactly, licence checked at that version and recorded in ADR-0019) scores each run with deterministic checks: cause, severity, recommended action and step completeness; no AI judge
+- [ ] The report includes how often the model's wording was dropped by the fact check, per scenario
+- [ ] Results are reported per path (model answer used versus rules answer used) with the fallback rate, against the rules-only baseline, with a stated reproducibility tolerance across repeated seeded runs (PR-18, PR-31); `docs/evaluation/agent-evaluation.md` records them
+- [ ] The evaluation runs on the host from one documented command with its setup step (PR-10), and CI runs the deterministic part without a model in a job with `timeout-minutes`, its Actions minutes added to the project budget (PR-32); deepeval is covered by the scheduled and pull-request dependency audit (PR-36)
+
+Steps:
+1. **Build the scenario set** - Seeded scenarios with labelled answers.
+2. **Add the deepeval harness** - Deterministic metrics, pinned and licence-checked.
+3. **Run and record results** - Per-path results, baseline and tolerance.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-77: Agent fixes from the evaluation
+
+- Owner: Claude
+- Depends on: REL-74
+- Labels: phase-6, agent, ai, evaluation
+- Paths: `api/app/agent/`, `api/tests/agent/`, `scripts/`, `eval/`, `docs/evaluation/`, `docs/architecture/`, `docs/decisions/`
+
+Acceptance:
+- [ ] Owner decision 2026-11-16 (REL-74 finding): a hold lifted by a person counts like a rejection: the agent does not recommend `hold_processor` for that incident again for 30 minutes, and the step says so; a test reproduces the REL-74 trial loop (a lifted hold re-proposed 27 times in about 70 seconds) and shows it gone
+- [ ] Owner decision 2026-11-16 (REL-74 finding): the model's prompt gives the exact ADR-0019 severity rules and the cause rules with the run's numbers (linked payments, failure counts by reason, whether both processors were avoided, whether recovery was recorded), never a payment description; the cross-check and the fact check are unchanged
+- [ ] The 20-run evaluation is rerun with the same scenarios and seed, and `docs/evaluation/agent-evaluation.md` reports before and after per scenario and path (model answer used, fallback rate, wording dropped), stated honestly whichever way it moves; the scripted analyst may now lift holds without the REL-74 workaround
+- [ ] Tests cover the lift rule and the prompt content (the definitions and numbers present, no description)
+
+Steps:
+1. **Write failing tests** - Lift rule and prompt content.
+2. **Fix the hold loop and the prompt** - Lifted hold counts as a rejection; definitions in the prompt.
+3. **Rerun the evaluation** - Same scenarios and seed; before and after in the report.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-75: Recorded runs and the static hosted replay
+
+- Owner: Claude
+- Depends on: REL-72, REL-73, REL-77
+- Labels: phase-6, demo, ui, release
+- Paths: `api/app/`, `api/tests/`, `scripts/`, `frontend/`, `docs/guides/`
+
+Acceptance:
+- [ ] An exporter records a seeded story run (payments, events, processor health, incidents, explanations and agent steps) to versioned JSON, and the console gains a replay mode that plays it back in real time with the same captions, with no backend, key or model
+- [ ] The static build contains no API key, no internal host names and no personal data, checked by a test that scans the build output (PR-27); every figure keeps its synthetic label
+- [ ] Cloudflare Pages build settings are prepared and the build is checked locally with axe at 1280, 375 and 320 px; nothing is published without the owner's yes
+
+Steps:
+1. **Write failing tests** - Exporter format, replay playback and the build scan.
+2. **Build the exporter and replay mode** - Recorded run played back with captions.
+3. **Prepare the static build** - Pages settings and local checks; owner approves publishing.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-78: Replay redesign and a run-your-own simulation in the browser
+
+- Owner: Claude
+- Depends on: REL-75
+- Labels: phase-6, demo, ui
+- Paths: `frontend/`, `docs/guides/`, `docs/decisions/`
+
+Acceptance:
+- [ ] Owner request 2026-12-01: the hosted replay looks simply better and more visually appealing so someone can just see it: a clear hero (problem, the one before/after number), a visual timeline of the outage, and the existing console below; follows ADR-0018 (value first, status never by colour alone, WCAG AA, reduced motion) after a reference-site review (L-066: screenshot 10-30 real product demo pages and name the patterns used)
+- [ ] Owner request 2026-12-01: a Generate new run button creates fresh synthetic payments in the browser from a seed the visitor can see or change (outage start and length, payment volume, processor failure rates within documented ranges), runs them through a static-routing model and through Relay's routing and failover rules, and shows the success rate without Relay and with Relay, with the payments saved; the browser model is a documented simplification of the simulator and router, labelled simulated, and never claims to be the recorded run
+- [ ] The browser model is pure TypeScript with no new dependency, deterministic for a given seed (a test runs the same seed twice and gets identical results), and its rules are checked against the recorded story run: with the recorded run's parameters its with-Relay and without-Relay rates fall within a stated tolerance of the recorded ones (test)
+- [ ] The static build stays static (no backend, key or model), the leak scan and the strict _headers still pass, and e2e:replay covers the generate button and the before/after panel at desktop and phone width with axe clean
+
+Steps:
+1. **Reference review and design** - 10-30 reference screenshots, patterns, a mock-up the primary reviews.
+2. **Write failing tests** - Determinism, recorded-run tolerance, e2e for the button and panel.
+3. **Build the redesign and the browser simulation** - Hero, outage timeline, generator, before/after panel.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+- No backend, key or model in the hosted replay
+
+### REL-76: Phase 6 exit review and release
+
+- Owner: Claude
+- Depends on: REL-75, REL-78
+- Labels: phase-6, release
+- Paths: `docs/`, `README.md`
+
+Acceptance:
+- [ ] Exit review `docs/evaluation/phase-6-exit-review.md` against the Phase 6 exit criteria with fresh evidence and owner approval
+- [ ] The README gains the agent and the replay link; the public copy `relay-payments` is refreshed with the noreply author and merged by fast-forward, never a GitHub squash merge (lessons L-081, L-092), only after the owner's go-ahead
+- [ ] The hosted replay is published only after the owner's yes, and the README and portfolio links are checked after publishing
+
+Steps:
+1. **Write the exit review** - Exit criteria with fresh evidence.
+2. **Refresh the public copy** - Noreply commit, fast-forward merge, owner go-ahead.
+3. **Publish the replay** - Owner yes, then link checks.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+
+### REL-79: Customer deployment engagement (FDE case)
+
+- Owner: Claude
+- Depends on: REL-76
+- Labels: phase-6, docs
+- Paths: `docs/engagement/`, `CHANGELOG.md`, `HANDOFF.md`
+
+Acceptance:
+- [ ] `docs/engagement/` holds README.md (the story on one page), discovery.md (fictional merchant Northwind Outfitters, stakeholders, pain points, current metrics, success criteria agreed up front), integration.md (field mapping to Relay's real API and event schema with the data-quality checks), evaluation.md (the agent scored on the merchant's labelled cases with the existing deepeval harness), rollout.md (shadow mode, approve-only, allowlisted actions, go/no-go gates, rollback) and runbook.md (handover for the customer's ops team)
+- [ ] All data is synthetic and every simulated item is labelled "Simulated"; every number is either from repository evidence (cited) or labelled Simulated; evaluation results are only those of commands that were actually run, and what was not run is stated
+- [ ] Endpoints, events and files cited in the documents exist in the repository (checked by reading them, not from memory)
+
+Steps:
+1. **Write discovery and integration** - Merchant, stakeholders, success criteria, field mapping and data-quality checks.
+2. **Run and write the evaluation** - Reuse the deepeval harness and scenarios; record exactly what ran.
+3. **Write rollout, runbook and story** - Gated rollout with rollback, ops handover runbook and the one-page README.
+4. **Open pull request and pass review** - CI is green, the reviewer confirms correctness against the requirements, the maintainer approves, and the pull request is squash-merged with the issue closed.
+
+Out of scope:
+- No paid services or hosted AI APIs
+- No test weakening
+- No claim or number that the project's files do not support; synthetic results stay labelled
+- No real customer, real payment or card data

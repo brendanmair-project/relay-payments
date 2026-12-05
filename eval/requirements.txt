@@ -1,0 +1,4 @@
+# The agent evaluation scorer (REL-74, ADR-0019 decision 9): development-only, never in the api image.
+# deepeval is pinned exactly (Apache-2.0 at this version); pytest is the version it installs. Run with DEEPEVAL_TELEMETRY_OPT_OUT=1.
+deepeval==4.3.4
+pytest==9.2.0

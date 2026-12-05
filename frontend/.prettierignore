@@ -4,3 +4,7 @@ package-lock.json
 next-env.d.ts
 test-results
 playwright-report
+
+.replay-build
+replay-dist
+replay/story.json

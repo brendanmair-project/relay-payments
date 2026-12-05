@@ -1,0 +1,180 @@
+{
+  "id": "63918067-5508-4184-8887-02c5ab58e942",
+  "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+  "status": "waiting",
+  "is_final": false,
+  "attempt": 1,
+  "lease_expires_at": null,
+  "severity": "SEV2",
+  "cause": "mixed",
+  "confidence": "high",
+  "started_at": "2026-11-16T02:57:30.197Z",
+  "finished_at": null,
+  "steps": [
+    {
+      "seq": 1,
+      "attempt": 1,
+      "kind": "detect",
+      "inputs": {
+        "attempt": 1,
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+      },
+      "output": {
+        "title": "Processor A is being avoided by routing",
+        "source": "rule",
+        "status": "detected",
+        "opened_at": "2026-11-16T02:57:29.190Z",
+        "processor": "A",
+        "recovered_at": null
+      },
+      "rationale": "Incident detected, opened 2026-11-16T02:57:29.190Z by the detector on Processor A.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": null,
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:57:30.250Z"
+    },
+    {
+      "seq": 2,
+      "attempt": 1,
+      "kind": "gather",
+      "inputs": {
+        "window": {
+          "end": "2026-11-16T02:57:30.219Z",
+          "start": "2026-11-16T02:56:29.190Z"
+        },
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+      },
+      "output": {
+        "source": "rule",
+        "status": "detected",
+        "window": {
+          "end": "2026-11-16T02:57:30.219Z",
+          "start": "2026-11-16T02:56:29.190Z"
+        },
+        "opened_at": "2026-11-16T02:57:29.190Z",
+        "processor": "A",
+        "hold_active": false,
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+        "recovered_at": null,
+        "health_samples": {
+          "A": {
+            "avoided": 2,
+            "unknown": 5,
+            "preferred": 44
+          },
+          "B": {
+            "unknown": 32,
+            "preferred": 19
+          }
+        },
+        "failure_reasons": {
+          "outage": 24,
+          "timeout": 1
+        },
+        "linked_payments": 25,
+        "recovery_recorded": false,
+        "redrivable_payments": 8,
+        "other_processor_state": "preferred",
+        "both_processors_avoided": false,
+        "recent_payments_by_status": {
+          "failed": 8,
+          "routed": 1,
+          "captured": 38,
+          "declined": 4,
+          "received": 14
+        },
+        "routed_to_other_processor": 19
+      },
+      "rationale": "25 linked payments (24 outage, 1 timeout); 8 can be re-driven; recovery is not recorded; both processors avoided at once: no.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": null,
+      "duration_ms": 30,
+      "created_at": "2026-11-16T02:57:30.262Z"
+    },
+    {
+      "seq": 3,
+      "attempt": 1,
+      "kind": "classify",
+      "inputs": {
+        "confidence": {
+          "cause": "mixed",
+          "agreement": "agree",
+          "failures_linked": 25
+        },
+        "failure_reasons": {
+          "outage": 24,
+          "timeout": 1
+        },
+        "linked_payments": 25,
+        "both_processors_avoided": false
+      },
+      "output": {
+        "cause": "mixed",
+        "source": "model",
+        "severity": "SEV2",
+        "model_answer": {
+          "cause": "mixed",
+          "severity": "SEV2",
+          "reasoning": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity."
+        }
+      },
+      "rationale": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity.",
+      "source": "model",
+      "model": "granite3.3:2b",
+      "fallback_reason": null,
+      "confidence": "high",
+      "duration_ms": 1062,
+      "created_at": "2026-11-16T02:57:31.333Z"
+    },
+    {
+      "seq": 4,
+      "attempt": 1,
+      "kind": "recommend",
+      "inputs": {
+        "cause": "mixed",
+        "status": "detected",
+        "severity": "SEV2"
+      },
+      "output": {
+        "rule": "detected",
+        "model": "granite3.3:2b",
+        "action": "triage_incident",
+        "params": {},
+        "reused": false,
+        "action_id": "c2a3dc76-bf5d-4ec2-a058-f3ecbf8bdffe",
+        "expires_at": "2026-11-16T03:27:31.346Z",
+        "model_wording": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity."
+      },
+      "rationale": "The incident is detected, so the first step is to triage it.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": "high",
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:57:31.348Z"
+    }
+  ],
+  "actions": [
+    {
+      "id": "c2a3dc76-bf5d-4ec2-a058-f3ecbf8bdffe",
+      "kind": "triage_incident",
+      "params": {},
+      "status": "pending",
+      "is_final": false,
+      "rationale": "The incident is detected, so the first step is to triage it.",
+      "confidence": "high",
+      "proposed_at": "2026-11-16T02:57:31.346Z",
+      "expires_at": "2026-11-16T03:27:31.346Z",
+      "decided_at": null,
+      "decided_by": null,
+      "decision_reason": null,
+      "executed_at": null,
+      "result": null,
+      "model_wording": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity."
+    }
+  ]
+}

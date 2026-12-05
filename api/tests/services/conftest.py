@@ -41,6 +41,16 @@ def clean_tables(engine: Engine) -> Iterator[None]:
 
 
 @pytest.fixture
+def clean_holds(engine: Engine) -> Iterator[None]:
+    """Routing holds survive a payments truncate (they reference no payment); tests that write them ask for this."""
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE routing_holds"))
+    yield
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE routing_holds"))
+
+
+@pytest.fixture
 def factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(engine, expire_on_commit=False)
 

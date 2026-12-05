@@ -18,6 +18,10 @@ TABLES = {
     "webhook_deliveries",
     "webhook_consumer_state",
     "webhook_delivery_attempts",
+    "agent_runs",
+    "agent_steps",
+    "agent_actions",
+    "routing_holds",
 }
 
 

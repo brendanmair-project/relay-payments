@@ -279,6 +279,155 @@ Responses:
 | 404 | Error `not_found` | `ErrorResponse` |
 | 500 | Error `internal_error` | `ErrorResponse` |
 
+## `GET /agent/runs`
+
+List agent runs, newest first
+
+At most 100 runs, newest `started_at` first, filtered by `incident_id` and `status`. Each carries `is_final` (true for `completed` and `failed`), `step_count` and `pending_action_count` (actions still `pending`; executed, failed, rejected and expired ones are final and not counted).
+
+Parameters:
+
+| Name | In | Required | Type | Notes |
+|---|---|---|---|---|
+| `incident_id` | query | no | `string` or `null` |  |
+| `status` | query | no | one of `running`, `waiting`, `completed`, `failed` or `null` |  |
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `AgentRunListResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 422 | Error `validation_failed` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
+## `GET /agent/runs/{run_id}`
+
+Get one agent run with its steps and actions
+
+The run, its `steps` in `seq` order and all its `actions`. `after_seq=n` returns only steps with `seq` greater than n, so a viewer can poll cheaply; it must be 0 or more. An unknown run is 404.
+
+Parameters:
+
+| Name | In | Required | Type | Notes |
+|---|---|---|---|---|
+| `run_id` | path | yes | `string` |  |
+| `after_seq` | query | no | `integer` (min 0) or `null` |  |
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `AgentRunDetailResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 404 | Error `not_found` | `ErrorResponse` |
+| 422 | Error `validation_failed` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
+## `POST /agent/runs/{run_id}/actions/{action_id}/approve`
+
+Approve a pending action and run it
+
+Only a `pending` action is accepted. It runs once, only if it is on the ADR-0019 allowlist and its conditions still hold, and the response is the action as `executed` with its `result`. Not pending is 409 `action_not_pending` (so a retried approval changes nothing); past `expires_at` or no longer allowed is 409 `action_expired` (the action is set `expired`); a kind off the allowlist is 409 `action_not_allowed`; an effect that raised is 409 `action_failed` (the action is set `failed` and its changes are rolled back). `decided_by` defaults to `console`.
+
+Parameters:
+
+| Name | In | Required | Type | Notes |
+|---|---|---|---|---|
+| `run_id` | path | yes | `string` |  |
+| `action_id` | path | yes | `string` |  |
+
+Request body (JSON):
+
+| Field | Type | Required |
+|---|---|---|
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `AgentActionResponse` |
+| 400 | Error `malformed_request` | `ErrorResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 404 | Error `not_found` | `ErrorResponse` |
+| 409 | Error `action_not_pending` or `action_expired` or `action_not_allowed` or `action_failed` | `ErrorResponse` |
+| 422 | Error `validation_failed` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
+## `POST /agent/runs/{run_id}/actions/{action_id}/reject`
+
+Reject a pending action
+
+Only a `pending` action is accepted; nothing runs. `reason` (1 to 500 characters) is required and stored as `decision_reason`. Not pending is 409 `action_not_pending`.
+
+Parameters:
+
+| Name | In | Required | Type | Notes |
+|---|---|---|---|---|
+| `run_id` | path | yes | `string` |  |
+| `action_id` | path | yes | `string` |  |
+
+Request body (JSON):
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | `string` (min length 1, max length 500) | yes |
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `AgentActionResponse` |
+| 400 | Error `malformed_request` | `ErrorResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 404 | Error `not_found` | `ErrorResponse` |
+| 409 | Error `action_not_pending` | `ErrorResponse` |
+| 422 | Error `validation_failed` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
+## `GET /routing/holds`
+
+List routing holds
+
+`active` holds (open and not past `ends_at`; at most one) and the last 20 `ended` ones, most recently ended first. A hold ends by time, or early when lifted.
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `HoldListResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
+## `POST /routing/holds/{hold_id}/lift`
+
+Lift an active hold early
+
+Ends an active hold now and records `lifted_by` (default `console`). An unknown hold is 404; one that is not active (already lifted, or past its end) is 409 `hold_not_active`.
+
+Parameters:
+
+| Name | In | Required | Type | Notes |
+|---|---|---|---|---|
+| `hold_id` | path | yes | `string` |  |
+
+Request body (JSON):
+
+| Field | Type | Required |
+|---|---|---|
+
+Responses:
+
+| Status | Meaning | Body |
+|---|---|---|
+| 200 | Successful Response | `HoldResponse` |
+| 400 | Error `malformed_request` | `ErrorResponse` |
+| 401 | Error `unauthorized` | `ErrorResponse` |
+| 404 | Error `not_found` | `ErrorResponse` |
+| 409 | Error `hold_not_active` | `ErrorResponse` |
+| 422 | Error `validation_failed` | `ErrorResponse` |
+| 500 | Error `internal_error` | `ErrorResponse` |
+
 ## `GET /analytics`
 
 Volume, success rate, latency and failure reasons by processor
@@ -491,6 +640,91 @@ Responses:
 | `processor` | one of `A`, `B` or `null` | yes |
 | `events` | array of `IncidentEvent` | yes |
 
+### `AgentActionResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `id` | `string` | yes |
+| `kind` | one of `triage_incident`, `hold_processor`, `redrive_payments`, `resolve_incident` | yes |
+| `params` | `object` | yes |
+| `status` | one of `pending`, `executed`, `failed`, `rejected`, `expired` | yes |
+| `is_final` | `boolean` | yes |
+| `rationale` | `string` | yes |
+| `confidence` | one of `high`, `medium`, `low` | yes |
+| `proposed_at` | `string` | yes |
+| `expires_at` | `string` | yes |
+| `decided_at` | `string` or `null` | yes |
+| `decided_by` | `string` or `null` | yes |
+| `decision_reason` | `string` or `null` | yes |
+| `executed_at` | `string` or `null` | yes |
+| `result` | `object` or `null` | yes |
+| `model_wording` | `string` or `null` | yes |
+
+### `AgentRunDetailResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `id` | `string` | yes |
+| `incident_id` | `string` | yes |
+| `status` | one of `running`, `waiting`, `completed`, `failed` | yes |
+| `is_final` | `boolean` | yes |
+| `attempt` | `integer` | yes |
+| `lease_expires_at` | `string` or `null` | yes |
+| `severity` | one of `SEV1`, `SEV2`, `SEV3` or `null` | yes |
+| `cause` | one of `outage`, `timeouts`, `mixed`, `none` or `null` | yes |
+| `confidence` | one of `high`, `medium`, `low` or `null` | yes |
+| `started_at` | `string` | yes |
+| `finished_at` | `string` or `null` | yes |
+| `steps` | array of `AgentStepResponse` | yes |
+| `actions` | array of `AgentActionResponse` | yes |
+
+### `AgentRunListItem`
+
+| Field | Type | Required |
+|---|---|---|
+| `id` | `string` | yes |
+| `incident_id` | `string` | yes |
+| `status` | one of `running`, `waiting`, `completed`, `failed` | yes |
+| `is_final` | `boolean` | yes |
+| `attempt` | `integer` | yes |
+| `lease_expires_at` | `string` or `null` | yes |
+| `severity` | one of `SEV1`, `SEV2`, `SEV3` or `null` | yes |
+| `cause` | one of `outage`, `timeouts`, `mixed`, `none` or `null` | yes |
+| `confidence` | one of `high`, `medium`, `low` or `null` | yes |
+| `started_at` | `string` | yes |
+| `finished_at` | `string` or `null` | yes |
+| `step_count` | `integer` | yes |
+| `pending_action_count` | `integer` | yes |
+
+### `AgentRunListResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `items` | array of `AgentRunListItem` | yes |
+
+### `AgentStepResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `seq` | `integer` | yes |
+| `attempt` | `integer` | yes |
+| `kind` | one of `detect`, `gather`, `classify`, `recommend`, `decision`, `action_result`, `note` | yes |
+| `inputs` | `object` | yes |
+| `output` | `object` | yes |
+| `rationale` | `string` | yes |
+| `source` | one of `rules`, `model` | yes |
+| `model` | `string` or `null` | yes |
+| `fallback_reason` | `string` or `null` | yes |
+| `confidence` | one of `high`, `medium`, `low` or `null` | yes |
+| `duration_ms` | `integer` | yes |
+| `created_at` | `string` | yes |
+
+### `ApproveRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `decided_by` | `string` (min length 1, max length 100) | no |
+
 ### `AttemptResponse`
 
 | Field | Type | Required |
@@ -608,6 +842,27 @@ Responses:
 | `inputs` | `object` or `null` | yes |
 | `cross_check` | one of `agreed`, `disagreed_rules_used`, `model_unavailable`, `rules_only` or `null` | yes |
 
+### `HoldListResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `active` | array of `HoldResponse` | yes |
+| `ended` | array of `HoldResponse` | yes |
+
+### `HoldResponse`
+
+| Field | Type | Required |
+|---|---|---|
+| `id` | `string` | yes |
+| `processor` | `string` | yes |
+| `starts_at` | `string` | yes |
+| `ends_at` | `string` | yes |
+| `lifted_at` | `string` or `null` | yes |
+| `lifted_by` | `string` or `null` | yes |
+| `action_id` | `string` or `null` | yes |
+| `created_at` | `string` | yes |
+| `is_active` | `boolean` | yes |
+
 ### `IncidentCreate`
 
 | Field | Type | Required |
@@ -682,6 +937,12 @@ Responses:
 | `resolved_at` | `string` or `null` | yes |
 | `created_at` | `string` | yes |
 
+### `LiftRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `lifted_by` | `string` (min length 1, max length 100) | no |
+
 ### `PaymentDetailResponse`
 
 | Field | Type | Required |
@@ -745,6 +1006,12 @@ Responses:
 | `error_threshold` | `number` | yes |
 | `processors` | array of `ProcessorHealthItem` | yes |
 | `computed_at` | `string` | yes |
+
+### `RejectRequest`
+
+| Field | Type | Required |
+|---|---|---|
+| `reason` | `string` (min length 1, max length 500) | yes |
 
 ### `SubscriptionCreate`
 

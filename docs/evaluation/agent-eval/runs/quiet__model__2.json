@@ -1,0 +1,28 @@
+{
+ "agent_runs": [],
+ "analyst": {
+  "approved": 0,
+  "events": [],
+  "holds_lifted": 0,
+  "stopped": "quiet"
+ },
+ "finished_at": "2026-11-17T02:32:51Z",
+ "format": 1,
+ "generator": {
+  "error": null,
+  "sent": 60,
+  "statuses": {
+   "201": 60
+  },
+  "unreachable": false
+ },
+ "incidents": [],
+ "model": "granite3.3:2b",
+ "path": "model",
+ "rate": 4,
+ "repeat": 2,
+ "scenario": "quiet",
+ "seed": 74,
+ "started_at": "2026-11-17T02:32:10Z",
+ "synthetic": true
+}

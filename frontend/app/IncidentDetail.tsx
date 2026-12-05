@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import AgentPanel from "./AgentPanel";
 import { statusWord } from "./IncidentsList";
 import { FALLBACK_WORDS, formatAmount, formatTime, reasonText } from "./lib/format";
 import type { IncidentDetailData, IncidentSummary } from "./lib/types";
+import { REPLAY } from "./lib/replay/enabled";
 
 type Load<T> = { state: "loading" } | { state: "error" } | { state: "ready"; data: T };
 type IncidentLoad = Load<IncidentDetailData> | { state: "missing" };
@@ -160,7 +162,7 @@ export default function IncidentDetail({ id }: { id: string }) {
 
       {action && (
         <p>
-          <button type="button" onClick={() => void move(action.to)} disabled={pending !== null}>
+          <button type="button" onClick={() => void move(action.to)} disabled={pending !== null || REPLAY}>
             {pending === action.to ? `${action.label}...` : action.label}
           </button>
         </p>
@@ -170,6 +172,8 @@ export default function IncidentDetail({ id }: { id: string }) {
           {actionError}
         </p>
       )}
+
+      <AgentPanel incidentId={id} onDecision={() => setRun((n) => n + 1)} />
 
       <section aria-label="Summary">
         <h3>Summary</h3>
@@ -265,7 +269,7 @@ function SummaryView({
           {x.fallback_reason && (
             <p className="mono">{`Why rules text: ${FALLBACK_WORDS[x.fallback_reason] ?? x.fallback_reason}.`}</p>
           )}
-          <button type="button" onClick={onRegenerate} disabled={pending}>
+          <button type="button" onClick={onRegenerate} disabled={pending || REPLAY}>
             {pending ? "Regenerating..." : "Regenerate summary"}
           </button>
         </>

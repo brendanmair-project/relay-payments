@@ -1,0 +1,556 @@
+{
+ "action_kinds": {
+  "hold_processor": 27,
+  "resolve_incident": 1,
+  "triage_incident": 1
+ },
+ "actions": [
+  {
+   "decided_at": "2026-11-16T23:38:59.908Z",
+   "kind": "triage_incident",
+   "proposed_at": "2026-11-16T23:38:59.662Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:03.144Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:02.361Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:05.453Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:05.016Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:07.715Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:07.555Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:11.034Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:10.238Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:13.232Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:13.079Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:16.501Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:15.919Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:19.828Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:18.750Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:22.140Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:21.277Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:24.349Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:24.209Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:27.646Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:27.060Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:30.965Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:29.983Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:33.176Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:32.921Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:36.469Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:35.539Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:38.712Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:38.242Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:42.025Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:40.898Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:44.299Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:43.815Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:46.521Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:46.333Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:49.818Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:48.915Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:52.057Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:51.617Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:55.399Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:54.556Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:39:57.666Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:57.207Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:00.996Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:39:59.890Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:03.165Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:40:02.501Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:05.425Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:40:05.263Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:08.701Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:40:08.021Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:10.900Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:40:10.679Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:14.260Z",
+   "kind": "hold_processor",
+   "proposed_at": "2026-11-16T23:40:13.466Z",
+   "status": "executed"
+  },
+  {
+   "decided_at": "2026-11-16T23:40:48.460Z",
+   "kind": "resolve_incident",
+   "proposed_at": "2026-11-16T23:40:47.438Z",
+   "status": "executed"
+  }
+ ],
+ "analyst": {
+  "approved": 29,
+  "events": [
+   {
+    "action_id": "bd3fb2ff-35e2-4c05-b059-ee533df3aea7",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "triage_incident",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "action_id": "4ce5d4cb-a5d4-4d01-b56e-8cf30432dc78",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "62cbfd0b-1a2e-4d8a-a08a-012f5011c749",
+    "processor": "A"
+   },
+   {
+    "action_id": "6dd7e069-5a6b-49dd-82ce-17e80d5f76e8",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "e1ff305c-40b6-4e2c-bc87-99e3cf4d50a4",
+    "processor": "A"
+   },
+   {
+    "action_id": "7f04b76a-aa0e-4835-9930-84d257e9e0c0",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "e8189298-fa5c-43df-bf85-8ed80a22edc1",
+    "processor": "A"
+   },
+   {
+    "action_id": "8576d015-5c6d-4e82-b484-930b1599491e",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "4cdd01f4-dce8-4338-8715-beb096e26394",
+    "processor": "A"
+   },
+   {
+    "action_id": "612a0021-e7a5-400e-b096-1db606e8c4e6",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "b3b7ccb7-b70e-4475-aeae-45ac265d3334",
+    "processor": "A"
+   },
+   {
+    "action_id": "572b3e1f-8ce4-40ea-b1bf-68c0045d5fe8",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "6d585ab0-769e-4393-98b3-629f3f0aae6b",
+    "processor": "A"
+   },
+   {
+    "action_id": "99e74ed6-a0e6-4f9b-8b1c-097063e4dc23",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "2726f4d9-9042-4218-a787-0b5dbff4dbf8",
+    "processor": "A"
+   },
+   {
+    "action_id": "3f05c9ff-d6d8-4878-99f5-2a36dd13cd26",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "60b56e5f-5c3a-4ea6-b508-6259b8811ce5",
+    "processor": "A"
+   },
+   {
+    "action_id": "f6a80ca6-bb12-465f-a94b-c27f4aa75067",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "c653228c-1526-4a66-a8a8-36c67535befb",
+    "processor": "A"
+   },
+   {
+    "action_id": "e3a35917-6878-4d61-a6bb-da908162b644",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "2f284318-f225-4869-83b3-f064c204e7e6",
+    "processor": "A"
+   },
+   {
+    "action_id": "4a0bb831-ebec-4929-8e42-136bdcbf9d99",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "0cfbc1ec-0c28-4fb3-8fea-d09877f1f2a1",
+    "processor": "A"
+   },
+   {
+    "action_id": "954929e0-d756-45bd-a141-2f83ecb162df",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "8a09d374-597d-4b30-812c-cc1c5c6016a4",
+    "processor": "A"
+   },
+   {
+    "action_id": "7d394915-a9e3-4a33-a77e-404748e3a599",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "f68fd7a1-cd7b-4953-9471-e973db342af3",
+    "processor": "A"
+   },
+   {
+    "action_id": "f48c7a5c-5471-4e8b-b66f-65c7a2823063",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "72b00609-b739-4286-a5aa-20f090f18d2d",
+    "processor": "A"
+   },
+   {
+    "action_id": "33156041-9c39-4fe7-a455-5456fb473985",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "b9cb82ca-afff-493a-9a5e-7404d68b3fc7",
+    "processor": "A"
+   },
+   {
+    "action_id": "16258732-7f3b-489a-84a1-c6093daf7dd7",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "d3f7a2a0-f27b-406e-aeb8-80534c878b58",
+    "processor": "A"
+   },
+   {
+    "action_id": "9ad15c68-40cc-45e3-848f-6d6ab8349e50",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "096e94ae-7c9b-44bb-920c-c1d27f5dac71",
+    "processor": "A"
+   },
+   {
+    "action_id": "6d7b0b33-5eaa-46b2-bdb9-80b5641db6d8",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "0424cbf8-8343-4f44-945b-cf7c0fc3e554",
+    "processor": "A"
+   },
+   {
+    "action_id": "9a2c8636-f693-4d33-9cec-cb95e2b2cfff",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "ff38aebb-acab-496d-b685-b5d9f3b86f45",
+    "processor": "A"
+   },
+   {
+    "action_id": "fa0bdf3e-5637-4789-af5a-72e7b601d619",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "5a0849fd-da75-4d64-bdc3-7e3c048da53b",
+    "processor": "A"
+   },
+   {
+    "action_id": "22e67667-50ef-4879-9648-7e6a97d6a238",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "8366e926-e286-4f33-b7b8-05617c751a3e",
+    "processor": "A"
+   },
+   {
+    "action_id": "0573cdca-2f47-4153-a822-34a97c6897a6",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "fc2852b1-040f-4f4e-8455-7e56a639bfc5",
+    "processor": "A"
+   },
+   {
+    "action_id": "ed6ca970-fb5e-4ce0-861c-780aadb77cee",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "4a093d29-8f90-4284-814f-56796aac82cb",
+    "processor": "A"
+   },
+   {
+    "action_id": "8312b3c9-b4ac-482a-a8de-a5f5ad86d519",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "33c72cd4-62f9-4439-8c67-8ba73fd2fd80",
+    "processor": "A"
+   },
+   {
+    "action_id": "b9584c5a-9cfb-4dcc-954e-79dd9a70eaaf",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "4f503d37-f0a0-4f00-a422-5040f67e049a",
+    "processor": "A"
+   },
+   {
+    "action_id": "1c099283-03bd-4e59-9e47-f2f108b76d6a",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "eb624c4f-b186-4d2c-9354-006393846790",
+    "processor": "A"
+   },
+   {
+    "action_id": "46928192-639b-4897-86be-bb7796a1ded6",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "hold_processor",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   },
+   {
+    "event": "lift_hold",
+    "hold_id": "0b10b309-5ad5-440c-b00e-b47743b5d7e3",
+    "processor": "A"
+   },
+   {
+    "action_id": "b96b0607-b22a-4f10-a6ae-fd68bba82fd1",
+    "event": "approve",
+    "http_status": 200,
+    "kind": "resolve_incident",
+    "run_id": "106ccc2b-9866-4537-a65d-3d43f6401367"
+   }
+  ],
+  "holds_lifted": 27,
+  "stopped": "completed"
+ },
+ "format": 1,
+ "incidents": [
+  {
+   "affected_count": 26,
+   "id": "344436c2-a68d-4b3b-ad6f-eac02f2e273c",
+   "opened_at": "2026-11-16T23:38:56.189Z",
+   "processor": "A",
+   "recovered_at": "2026-11-16T23:40:16.403Z",
+   "resolved_at": "2026-11-16T23:40:48.460Z",
+   "source": "rule",
+   "status": "resolved",
+   "triaged_at": "2026-11-16T23:38:59.908Z"
+  }
+ ],
+ "note": "Exploratory trial, not part of the 20 recorded runs: the analyst approved every proposal and lifted holds once the outage was over (the first version of the harness). Steps are left out; actions and analyst events are kept.",
+ "path": "model",
+ "rate": 4,
+ "run": {
+  "cause": "outage",
+  "finished_at": "2026-11-16T23:40:49.469Z",
+  "severity": "SEV2",
+  "started_at": "2026-11-16T23:38:58.453Z",
+  "status": "completed"
+ },
+ "scenario": "outage-story",
+ "seed": 74,
+ "step_count": 202,
+ "synthetic": true
+}

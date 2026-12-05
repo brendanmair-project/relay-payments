@@ -75,3 +75,5 @@ Amendment 2026-11-09 (REL-45, owner-approved): the final dependency audit (`docs
 | @types/node, @types/react (development types) | 24.19.0, 19.3.0 | MIT (upstream) |
 
 Re-check these licences whenever a version changes, as ADR-0012 requires for every pin.
+
+Amendment 2026-11-17 (REL-75, owner-approved): the Next.js pin moves from 16.4.3 to 16.4.6 (MIT, rechecked on npm), with `eslint-config-next` to match, because a moderate advisory (GHSA-mfr8-8qww-v76h, information disclosure through `unstable_cache`) covers 16.3.0 to 16.4.4 and `next build` now stops on it. `npm audit fix` also moved the transitive minimatch and typescript-eslint versions in the lock file (GHSA-g3hv-75wg-m249, development only); `npm audit` reports 0 vulnerabilities.

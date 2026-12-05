@@ -8,8 +8,48 @@ Every change that lands in this project, newest first. One entry per day under a
 
 ## Entries
 
+### 2026-12-04
+
+- Customer deployment engagement (FDE case), REL-79 (#508): `docs/engagement/` writes the Phase 6 operations agent up as a mock deployment for the fictional merchant Northwind Outfitters (all Simulated): README, discovery, integration (field mapping to the real API and events, ten data-quality checks), evaluation (deepeval scorer on the 20 committed runs: 112 passed, `report.py --check` PASS; no new model run), rollout (shadow, approve-only, allowlisted actions as an unbuilt proposal, rollback) and runbook; plan task REL-79 added and issues synced (REL-79, #508 to #512). Docs only; no code, test or dependency change (REL-79, #513, `f530eb4`)
+
+### 2026-12-03
+
+- UI style pass against the workspace style guide: tokens, dark theme with a theme toggle (stored choice applied before first paint), chart colours from tokens, type scale, targets, page titles, footer; dark-theme contrast tests added; findings in docs/evaluation/ui-style-pass-2026-12-03.md; format, lint, typecheck, 444 vitest, replay build and scan (21), e2e:replay 10/10 passed (chore, ea21c0a, d031504, 58a075a)
+- Live console headline: the home page h1 now states the committed baseline result (static routing vs Relay success rate during the outage), with the product name as a small label above it; falls back to "Relay payments console" until the baseline loads. Format, lint, typecheck, 446 vitest, replay build and scan (21), e2e:replay 10/10 passed; the live (Docker) home was not run in a browser (chore, a30f527)
+- Replay storytelling pass: success-rate chart marks Processor down, failover and recovery in a label lane above the plot, labels the widest gap ("+N pts") and the line ends directly; "Payments saved" is the dominant hero tile; Before and after shows the uplift between static and Relay. Format, lint, typecheck, 448 vitest, replay build and scan (21), e2e:replay 10/10 passed; chart checked by eye at desktop width (chore, ad36588 and follow-up)
+
+### 2026-12-02
+
+- REL-76 (part): Phase 6 exit review refreshed with fresh evidence after REL-78 and the hosted replay (section 6 of `docs/evaluation/phase-6-exit-review.md`): frontend lint, format, types, 423 unit tests, audit 0, replay build scan 21 of 21 and CI on `main` green. Docker-dependent checks not rerun; REL-76.2 still waits for the owner. (REL-76)
+
+### 2026-12-01
+
+- chore: the Incidents and Analytics links no longer prefetch. Cloudflare Pages returned 404 for Next's nested per-segment prefetch files, which logged two console errors on the hosted replay.
+- REL-78: the replay page opens with a simulation that runs in the visitor's browser. It shows a static-vs-Relay hero, a Generate new run panel with a seed and outage settings, charts and a timeline. The model reuses the router rules and stays within ±3/±4 points of the committed baseline. (REL-78, 36ab487)
+- REL-76.3: the replay is hosted on Cloudflare Pages at https://relay-replay.pages.dev/ (owner yes 2026-12-01; project relay-replay, root `frontend`, `npm ci && npm run build:replay`, output `replay-dist`, `NODE_VERSION` 24). The local `build:replay` and its leak scan passed (21 tests) before the first deploy; the live site serves the strict `_headers` (CSP `default-src 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`). README links it. cross-spawn 7.1.2 in the frontend lockfile for the critical advisory GHSA-ghv9-86vm-4v8m (transitive dev dependency, found by the dependency audit on the PR). REL-76.2 (public refresh of relay-payments) still waits for the owner. (#500, ad09612)
+
+### 2026-11-21
+
+- chore: the API refuses to start when `RELAY_API_KEY` is empty or blank (fail closed; security review 2026-11-21, F1), with tests in `api/tests/test_api_key_fail_closed.py`.
+
+### 2026-11-18
+
+- REL-76 (part): Phase 6 exit review `docs/evaluation/phase-6-exit-review.md`: all four roadmap criteria Met, with the stated limit that the model drafts and the rules decide (the agent is as accurate as the rules, not more; owner decision 2026-11-18), and a README section on the agent and the replay (built, not hosted). The public refresh (REL-76.2) and the Cloudflare Pages publish (REL-76.3) wait for the owner's yes, so REL-76 stays open. (REL-76, fe5b09e)
+- REL-75: recorded runs and the static replay. `scripts/record_replay.py` records the seeded story (seed 66) to versioned JSON (`relay-replay/1`, 1.46 MiB); the console gains a replay mode (`build:replay`) that plays it back with the same captions and the agent's steps, with no backend, key or model; a scan test checks the recording and the build for keys, internal host names, emails and phone-like numbers; `docs/guides/replay.md` holds the record, build and Cloudflare Pages steps. Next.js 16.4.3 to 16.4.6 for GHSA-mfr8-8qww-v76h (owner-approved). Nothing is hosted. (REL-75, 60a26ef)
+
+### 2026-11-16
+
+- REL-77: lifted-hold loop fixed (a lift counts like a rejection for 30 minutes), the model prompt states the severity and cause rules with the run's numbers, and the evaluation rerun with before and after; the loop is gone, scores unchanged, the model's severity did not improve. (REL-77, 5ae1f6f)
+- REL-74: agent evaluation set: five labelled seeded scenarios, 20 recorded runs, deterministic deepeval 4.3.4 scoring (isolated, telemetry off) and a report with per-path results, fallback and wording-drop rates and the reproducibility range. (REL-74, 5956d6f)
+- REL-73: the Money saved headline shows payments protected by failover (sent straight to the healthy processor and captured, estimated, per currency) beside payments rescued, which drops the failover split (ADR-0020). (REL-73, 9a11a9a)
+- REL-72: the console shows the agent live (step timeline, recommendation with the rules sentence first and the model's labelled wording, approve and reject), an operations section with waiting actions and the active hold, and the agent in story mode; a rejected action is not re-proposed for 30 minutes. (REL-72, a5ca56a)
+
 ### 2026-11-15
 
+- REL-71: approve and reject endpoints run an allowlisted action once (triage, a timed processor hold with the held routing reason, re-drive, resolve); recommendations lead with the rules sentence and the model's wording is fact-checked (ADR-0019 amendment). (REL-71, 61dc7fc)
+- REL-70: the agent service investigates each incident in fixed steps (detect, gather, classify with the rules cross-check, recommend one pending allowlisted action), with crash recovery, expiry and retention. (REL-70, 94a211a)
+- REL-69: agent run record (agent_runs, append-only agent_steps, agent_actions; migration 0009), the run store with stale-attempt refusal and retention, and the GET /agent/runs read API. (REL-69, 6d0c849)
+- REL-68: ADR-0019 (Phase 6 operations agent: approval before action from a four-action allowlist, fixed steps with the rules cross-check, SEV1 to SEV3, computed confidence, deterministic evaluation), the agent design docs/architecture/ops-agent.md and the Phase 6 roadmap section. (REL-68, 96974a6)
 - REL-67: Phase 5 exit review (all four criteria met), accessibility fixes from the exit check, walkthrough screenshots retaken and README updated for Phase 5. (REL-67, 0401164)
 
 ### 2026-11-14

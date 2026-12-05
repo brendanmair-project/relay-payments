@@ -1,7 +1,9 @@
 // Fixtures taken from real responses of the analytics code (docs/architecture/api-contract.md): `analyticsData` is
 // `GET /analytics` over the five payments of api/tests/analytics/test_figures.py, `baselineData` is
-// `GET /analytics/baseline` over docs/evaluation/outage-demo/results.json. Synthetic ids and times only.
+// `GET /analytics/baseline` over docs/evaluation/outage-demo/results.json. Synthetic ids and times only. Its
+// `protected_by_failover` comes from the real story-run capture in analytics-story.ts (REL-73).
 import type { AnalyticsData, BaselineData } from "../../app/lib/types";
+import { storyAnalytics } from "./analytics-story";
 
 export const analyticsData: AnalyticsData = {
   window: {
@@ -91,6 +93,7 @@ export const analyticsData: AnalyticsData = {
         retry: { count: 2, amount_minor_by_currency: { USD: 4500 } },
       },
     },
+    protected_by_failover: storyAnalytics.money_saved.protected_by_failover,
     revenue_recovered: {
       amount_minor_by_currency: { EUR: 3000, USD: 4500 },
       definition:

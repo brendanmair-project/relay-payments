@@ -61,3 +61,16 @@ describe("proxy", () => {
     expect(config.matcher).toContain("/api/:path*");
   });
 });
+
+describe("proxy on the agent and routing routes (REL-72)", () => {
+  it.each([
+    "/api/agent/runs",
+    "/api/agent/runs/x/actions/y/approve",
+    "/api/routing/holds",
+    "/api/routing/holds/x/lift",
+  ])("answers 403 for a foreign Host on %s and lets localhost through", (path) => {
+    expect(proxy(req("rebind.example:3000", path)).status).toBe(403);
+    expect(proxy(req("localhost:3000", path)).status).toBe(200);
+    expect(config.matcher).toEqual(["/api/:path*"]);
+  });
+});

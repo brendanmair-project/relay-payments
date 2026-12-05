@@ -16,16 +16,16 @@ Every endpoint needs one static key, `RELAY_API_KEY`. Put a plain value in your 
 bash:
 
 ```bash
-git clone https://github.com/brendanmair-project/relay-payments.git
-cd relay-payments
+git clone https://github.com/brendanmair-project/relay.git
+cd relay
 export RELAY_API_KEY=local-demo-key-1
 ```
 
 PowerShell:
 
 ```powershell
-git clone https://github.com/brendanmair-project/relay-payments.git
-cd relay-payments
+git clone https://github.com/brendanmair-project/relay.git
+cd relay
 $env:RELAY_API_KEY = "local-demo-key-1"
 ```
 
@@ -168,8 +168,10 @@ While it runs, one caption under the demo controls names the step, and each one 
 1. **Payments flowing**: the run is sending payments.
 2. **Processor A failing**: the outage is on and Processor A is not yet avoided.
 3. **Relay routing to Processor B**: the processor health shows Processor A avoided.
-4. **Explanations arriving**: a payment that failed after the outage began has a stored explanation (the rules text when no model is reachable).
-5. **Money recovered**: the run finished; read the Revenue recovered figure in the Money saved headline.
+4. **The AI agent investigates: it gathers evidence, classifies severity and recommends a fix**: the operations agent's run for this outage's incident is running (REL-72; it follows the agent's run, not a timer).
+5. **Waiting for your approval: nothing runs until you approve**: the agent has a recommendation waiting. Approve or reject it in the AI operations agent panel (on the console home and on the incident page); nothing runs until you do, and the caption goes back to the earlier steps once it is decided.
+6. **Explanations arriving**: a payment that failed after the outage began has a stored explanation (the rules text when no model is reachable).
+7. **Money recovered**: the run finished; read the Revenue recovered figure in the Money saved headline.
 
 **Stop the demo** ends the run early and switches the outage back off. A second start while a run is active is refused (the console says a run is already running), and the manual Processor A outage switch is read-only until the run ends. The same run can be driven from a terminal with the keyed control API, see "Simulator APIs" in [api-contract.md](../architecture/api-contract.md).
 ## Troubleshooting

@@ -2,11 +2,13 @@
 
 Template: claude/showcase@1
 
-[![CI](https://github.com/brendanmair-project/relay-payments/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brendanmair-project/relay-payments/actions/workflows/ci.yml)
+[![CI](https://github.com/brendanmair-project/relay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brendanmair-project/relay/actions/workflows/ci.yml)
 
 Payment operations platform that helps a two-processor merchant recover revenue lost to failed payments and explain each failure in minutes
 
 **Demo video:** a 90-second business cut and a 5-minute walkthrough with captions, attached to the [latest release](https://github.com/brendanmair-project/relay-payments/releases/latest) of the public copy (synthetic data only).
+
+**Try it in your browser:** [relay-replay.pages.dev](https://relay-replay.pages.dev/) plays back a recorded run of the outage story (no backend, key or model; synthetic data only).
 
 > **Phase 4 verdict: the exit criterion is not met.** Adaptive routing did not beat the rule-based router under the win rule fixed before the runs (ADR-0016), in two pre-registered attempts: `adaptive` (mean uplift +1.82 pp, better on 10 of 15 pairs, calm-day latency 1.829 times `rules`) and `hybrid` (+0.58 pp, 8 of 15, 1.473). Its consistent strength is partial degradation, the case the rule router cannot see (+2.73 pp and +2.00 pp, with p95 latency at 0.340 and 0.605 of `rules`). All data is synthetic. Every condition and number is in [Results and learnings](#results-and-learnings).
 
@@ -233,10 +235,11 @@ What the build taught me:
 - Keep model calls off the payment path: a separate explainer container means a slow or missing model never delays processing.
 - Fix the win rule before the runs, and check it against the design as well as the data. Pre-registration let me report two failed attempts as failures; the second one failed partly because its gate was never tested on its own 5-attempt window and the rule counts ties as not better, both checkable on paper beforehand.
 - Record the diagnostic you will need before the experiment: the per-payment queue wait would have settled the latency question that is still open.
+Phase 6 added an AI operations agent (ADR-0019, `docs/architecture/ops-agent.md`): it investigates every incident in four recorded steps (detect, gather evidence, classify, recommend), proposes one action at a time from a fixed allowlist of four, and an action runs only after a person approves it in the console. A local model's answer is cross-checked against rules and the rules answer replaces it when they disagree (the model drafts, the rules decide: the model's own severity matched the definition on 0 of 15 outage-story answers and its cause on 37% of both-outage answers, so the agent is as accurate as the rules, not more; the model adds wording, which is dropped when it contradicts a stored fact; measured on synthetic scenarios with one small local model, see `docs/evaluation/agent-evaluation.md` and the stated limit in `docs/evaluation/phase-6-exit-review.md`). The console shows the agent live and a "protected by failover" figure (ADR-0020). A recorded run plays back in a static replay build with no backend, key or model; it is hosted at https://relay-replay.pages.dev/ (Cloudflare Pages, settings in `docs/guides/replay.md`).
 
 ## Status
 
-Phases 1 to 5 complete. Phase 5 (showcase polish) meets all four exit criteria (`docs/evaluation/phase-5-exit-review.md`); Phase 4 closed with its exit criterion recorded as not met after two pre-registered attempts (`docs/evaluation/phase-4-exit-review.md`, owner decision 2026-11-09). Each phase's exit review is in `docs/evaluation/`. 58 of 58 planned tasks are done. The public copy is https://github.com/brendanmair-project/relay-payments.
+Phases 1 to 5 complete; Phase 6 is built and reviewed (`docs/evaluation/phase-6-exit-review.md`), and the replay is published at https://relay-replay.pages.dev/. Phase 5 (showcase polish) meets all four exit criteria (`docs/evaluation/phase-5-exit-review.md`); Phase 4 closed with its exit criterion recorded as not met after two pre-registered attempts (`docs/evaluation/phase-4-exit-review.md`, owner decision 2026-11-09). Each phase's exit review is in `docs/evaluation/`. 67 of 68 planned tasks are done (REL-76 is the last). The public copy is https://github.com/brendanmair-project/relay-payments.
 
 ## Repository map
 

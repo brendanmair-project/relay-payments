@@ -38,11 +38,14 @@ function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-function token(name: string): string {
-  const m = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,6})`).exec(css);
+/** A colour token from `scope` (default: the whole file, so the first, light definition); aliases are followed. */
+function token(name: string, scope = css): string {
+  const m = new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,6}|var\\(--([a-z-]+)\\))`).exec(scope);
   if (!m) throw new Error(`no --${name} in globals.css`);
-  return m[1];
+  return m[2] ? token(m[2], scope) : m[1];
 }
+const darkBlock = css.slice(css.indexOf(':root[data-theme="dark"]'));
+const darkScope = darkBlock.slice(0, blockEnd(darkBlock, darkBlock.indexOf("{")));
 
 describe("globals.css accessibility rules", () => {
   it("has no transition or animation outside a prefers-reduced-motion: no-preference block", () => {
@@ -76,6 +79,49 @@ describe("globals.css accessibility rules", () => {
     ["muted", "tint"],
   ])("text colour --%s on --%s is at least 4.5:1", (fg, bg) => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // REL-78: the simulated run's own backgrounds (the hero gradient end, the pill tint and the chart text on white).
+  it.each([
+    ["hero-fg", "#14305a"],
+    ["hero-accent", "#14305a"],
+    ["hero-muted", "#14305a"],
+    ["warn", token("warning-bg")],
+  ])("simulated run: text colour --%s on %s is at least 4.5:1", (fg, bg) => {
+    expect(contrast(token(fg), bg)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("simulated run: chart text #2f3947 and the dashed legend colours are readable on white", () => {
+    expect(contrast("#2f3947", "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("good"), "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token("bad"), "#ffffff")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Style guide pass 2026-12-03: the dark theme (manual choice block; the system-dark block repeats the same values).
+  it.each([
+    ["text", "bg"],
+    ["text-muted", "bg"],
+    ["text-muted", "surface"],
+    ["accent", "bg"],
+    ["success-fg", "bg"],
+    ["warning-fg", "bg"],
+    ["danger-fg", "bg"],
+    ["info-fg", "bg"],
+    ["success-fg", "success-bg"],
+    ["warning-fg", "warning-bg"],
+    ["danger-fg", "danger-bg"],
+    ["info-fg", "info-bg"],
+    ["on-fill", "fill"],
+    ["chart-text", "bg"],
+  ])("dark theme: text colour --%s on --%s is at least 4.5:1", (fg, bg) => {
+    expect(contrast(token(fg, darkScope), token(bg, darkScope))).toBeGreaterThanOrEqual(4.5);
+  });
+  it("dark theme: input borders and the focus ring are at least 3:1 on the page", () => {
+    expect(contrast(token("border-strong", darkScope), token("bg", darkScope))).toBeGreaterThanOrEqual(3);
+    expect(contrast(token("focus", darkScope), token("bg", darkScope))).toBeGreaterThanOrEqual(3);
+  });
+  it("light theme: input borders and the focus ring are at least 3:1 on the page", () => {
+    expect(contrast(token("border-strong"), token("bg"))).toBeGreaterThanOrEqual(3);
+    expect(contrast(token("focus"), token("bg"))).toBeGreaterThanOrEqual(3);
   });
 
   // REL-67 exit check: `.fine` uses --hero-muted, which is readable only on the dark hero (1.41:1 on white). Pages on

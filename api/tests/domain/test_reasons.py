@@ -18,6 +18,7 @@ DOCUMENTED_CHECK = {
     "retry",
     "static",
     "adaptive",
+    "held",
     "insufficient_funds",
     "do_not_honor",
     "card_expired",
@@ -43,7 +44,7 @@ def values(enum_type: type[Enum]) -> set[object]:
 
 
 def test_per_event_type_values_match_documented_table() -> None:
-    assert values(RoutedReason) == {"initial", "failover", "retry", "static", "adaptive"}
+    assert values(RoutedReason) == {"initial", "failover", "retry", "static", "adaptive", "held"}
     assert values(DeclinedReason) == {"insufficient_funds", "do_not_honor", "card_expired"}
     assert values(FailedReason) == {"timeout", "outage", "capture_failed"}
     assert values(AuthorizeResultReason) == {"insufficient_funds", "do_not_honor", "card_expired", "timeout", "outage"}

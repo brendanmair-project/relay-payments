@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { REPLAY } from "./lib/replay/enabled";
 
 type Snapshot = { processors: { a: { outage: boolean } } };
 
@@ -73,7 +74,7 @@ export default function OutageControl() {
       <p role="status" className="mono">
         Processor A outage: {active === null ? "Unknown" : active ? "Active" : "Inactive"}
       </p>
-      <button type="button" onClick={toggle} disabled={pending || active === null || storyActive}>
+      <button type="button" onClick={toggle} disabled={pending || active === null || storyActive || REPLAY}>
         {active ? "Stop Processor A outage" : "Start Processor A outage"}
       </button>
       {storyActive && (

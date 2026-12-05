@@ -2,8 +2,10 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AnalyticsProvider from "./AnalyticsProvider";
-import ValueStory from "./ValueStory";
+import ValueStory, { ValueHeadline } from "./ValueStory";
+import { storyAnalytics } from "../tests/fixtures/analytics-story";
 import { analyticsData, baselineData, unavailableBaseline } from "../tests/fixtures/analytics";
+import { formatAmount } from "./lib/format";
 import type { AnalyticsData, BaselineData } from "./lib/types";
 
 const fetchMock = vi.fn();
@@ -61,15 +63,63 @@ describe("ValueStory headline band", () => {
     expect(band).not.toHaveTextContent("$20.00");
   });
 
-  it("shows payments rescued with the failover and retry split", async () => {
-    serve();
+  it("shows payments rescued as one count with no failover and retry split", async () => {
+    serve(storyAnalytics);
     await show();
     const rescued = within(screen.getByRole("region", { name: "Money saved" })).getByRole("group", {
       name: "Payments rescued",
     });
-    expect(rescued).toHaveTextContent("3");
-    expect(rescued).toHaveTextContent("1 by failover");
-    expect(rescued).toHaveTextContent("2 by retry");
+    const { count } = storyAnalytics.money_saved.payments_rescued;
+    expect(rescued).toHaveTextContent(`${count} rescued after a failed attempt`);
+    expect(rescued).not.toHaveTextContent(/by failover/i);
+    expect(rescued).not.toHaveTextContent(/by retry/i);
+  });
+
+  it("shows payments protected by failover: the count, the revenue per currency and the estimate label", async () => {
+    serve(storyAnalytics);
+    await show();
+    const band = screen.getByRole("region", { name: "Money saved" });
+    const group = within(band).getByRole("group", { name: "Protected by failover" });
+    const p = storyAnalytics.money_saved.protected_by_failover;
+    expect(group).toHaveTextContent(String(p.count));
+    expect(group).toHaveTextContent(p.label);
+    expect(group.querySelector(".lab")).toHaveTextContent(p.label);
+    for (const [currency, amount] of Object.entries(p.amount_minor_by_currency)) {
+      expect(group).toHaveTextContent(formatAmount(amount, currency));
+      expect(group).toHaveTextContent(currency);
+    }
+    expect(p.count).toBeGreaterThan(0);
+  });
+
+  it("keeps protected money out of revenue recovered", async () => {
+    serve(storyAnalytics);
+    await show();
+    const band = screen.getByRole("region", { name: "Money saved" });
+    const revenue = within(band).getByRole("group", { name: "Revenue recovered" });
+    const recovered = storyAnalytics.money_saved.revenue_recovered.amount_minor_by_currency;
+    const protectedMoney = storyAnalytics.money_saved.protected_by_failover.amount_minor_by_currency;
+    for (const [currency, amount] of Object.entries(protectedMoney)) {
+      if (recovered[currency] !== amount) {
+        expect(revenue).not.toHaveTextContent(formatAmount(amount, currency));
+      }
+    }
+  });
+
+  it("explains an empty protected figure instead of showing blanks", async () => {
+    serve({
+      ...analyticsData,
+      money_saved: {
+        ...analyticsData.money_saved,
+        protected_by_failover: {
+          ...analyticsData.money_saved.protected_by_failover,
+          count: 0,
+          amount_minor_by_currency: {},
+        },
+      },
+    });
+    await show();
+    const group = screen.getByRole("group", { name: "Protected by failover" });
+    expect(group).toHaveTextContent("No payments protected by failover in the last 24 hours yet");
   });
 
   it("shows investigation time saved with its exact estimate label", async () => {
@@ -117,6 +167,7 @@ describe("ValueStory headline band", () => {
     const ba = screen.getByRole("region", { name: "Before and after" });
     expect(ba).toHaveTextContent("Static routing: 58.0%");
     expect(ba).toHaveTextContent("With Relay: 89.0%");
+    expect(ba).toHaveTextContent("+31.0 pp");
     expect(ba).toHaveTextContent("Synthetic data");
   });
 
@@ -133,5 +184,33 @@ describe("ValueStory headline band", () => {
     const urls = fetchMock.mock.calls.map((c) => String(c[0]));
     expect(urls.length).toBeGreaterThan(0);
     expect(urls.every((u) => u.startsWith("/api/analytics"))).toBe(true);
+  });
+});
+
+describe("ValueHeadline", () => {
+  async function showHeadline() {
+    render(
+      <AnalyticsProvider>
+        <ValueHeadline />
+      </AnalyticsProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+
+  it("states the committed baseline result as the page headline", async () => {
+    serve();
+    await showHeadline();
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent(
+      `During a processor outage, static routing approved ${baselineData.available ? baselineData.success_rate_static_pct.toFixed(1) : ""}% of payments. Relay approved ${baselineData.available ? baselineData.success_rate_relay_pct.toFixed(1) : ""}%.`,
+    );
+  });
+
+  it("falls back to the product name when the baseline is unavailable", async () => {
+    serve(analyticsData, unavailableBaseline);
+    await showHeadline();
+    expect(screen.getByRole("heading", { level: 1, name: "Relay payments console" })).toBeInTheDocument();
   });
 });

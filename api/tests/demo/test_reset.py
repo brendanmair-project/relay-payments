@@ -80,6 +80,32 @@ def populate(factory: Factory) -> uuid.UUID:
                 " SELECT id, 1, 200, 5 FROM webhook_deliveries"
             )
         )
+        run, action = uuid.uuid4(), uuid.uuid4()
+        session.execute(
+            sa.text("INSERT INTO agent_runs (id, incident_id, status) VALUES (:r, :i, 'running')"),
+            {"r": run, "i": incident},
+        )
+        session.execute(
+            sa.text(
+                "INSERT INTO agent_steps (run_id, seq, attempt, kind, rationale, source)"
+                " VALUES (:r, 1, 1, 'detect', 'x', 'rules')"
+            ),
+            {"r": run},
+        )
+        session.execute(
+            sa.text(
+                "INSERT INTO agent_actions (id, run_id, kind, status, rationale, confidence, expires_at)"
+                " VALUES (:a, :r, 'triage_incident', 'pending', 'x', 'high', now())"
+            ),
+            {"r": run, "a": action},
+        )
+        session.execute(
+            sa.text(
+                "INSERT INTO routing_holds (id, processor, starts_at, ends_at, action_id)"
+                " VALUES (gen_random_uuid(), 'A', now(), now() + interval '1 minute', :a)"
+            ),
+            {"a": action},
+        )
     return pid
 
 
@@ -109,6 +135,10 @@ def test_every_application_table_is_found(engine: Engine) -> None:
         "webhook_deliveries",
         "webhook_consumer_state",
         "webhook_delivery_attempts",
+        "agent_runs",
+        "agent_steps",
+        "agent_actions",
+        "routing_holds",
     }
 
 
@@ -117,7 +147,7 @@ def test_reset_empties_every_table_despite_the_append_only_trigger(
 ) -> None:
     populate(factory)
     before = counts(engine)
-    assert len(before) == 12 and all(n >= 1 for n in before.values()), before
+    assert len(before) == 16 and all(n >= 1 for n in before.values()), before
     with engine.begin() as connection, pytest.raises(sa.exc.DBAPIError):
         connection.execute(sa.text("DELETE FROM payment_events"))  # why the reset must TRUNCATE
     reset_all(engine, redis_client, str(tmp_path / "api-requests.jsonl"))

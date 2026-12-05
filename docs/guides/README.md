@@ -8,6 +8,7 @@ Relay is a payments API with one timeline per payment, plain-language failure ex
 | [authentication-and-idempotency.md](authentication-and-idempotency.md) | Send the API key, retry safely with `Idempotency-Key`, and read error bodies |
 | [webhooks.md](webhooks.md) | Subscribe, verify signatures, handle retries and duplicates, and read the delivery success rate |
 | [sdk.md](sdk.md) | Use the Python SDK: payments, paging, errors, webhook verification and runnable examples |
+| [replay.md](replay.md) | Record a story run, build the static replay, check it locally and prepare the Cloudflare Pages settings |
 | [api-reference.md](api-reference.md) | Look up every endpoint, parameter, enum value and error code (generated) |
 | [openapi.json](openapi.json) | Feed the OpenAPI document to a client generator (generated) |
 

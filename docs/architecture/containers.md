@@ -30,6 +30,7 @@ Design for Phase 1, written in REL-53 and reviewed by the owner with it; amended
        │                          ▼                       Ollama on the host
        │                  [incidents]  third consumer group: detects avoided processors, writes incidents to postgres
        │                  [webhooks]   fourth consumer group: stores and sends signed webhook deliveries, retries with backoff
+       │                  [agent]      polls postgres for open incidents, investigates in fixed steps, proposes an action (Ollama optional)
        │                          │ HTTP POST to allowlisted subscriber URLs (demo: [webhook-sink], profile webhooks-demo)
        │                  [webhooks]  fourth consumer group: stores and sends signed webhook deliveries, retries with backoff
        │                          │ HTTP POST (allowlisted subscriber URLs, e.g. the demo sink under profile webhooks-demo)
@@ -49,6 +50,7 @@ Design for Phase 1, written in REL-53 and reviewed by the owner with it; amended
 | `worker` | `api/` image, command `python -m app.worker` | Processing consumer (routing, authorize, capture, one retry) and sweeper loop (timeouts, re-drives, expired idempotency keys) | redis, postgres, simulator | none | heartbeat file checked by the compose health check |
 | `explainer` | `api/` image, command `python -m app.explainer` | Explanation consumer (group `explanations`): explains final failures with the model or the rules, outside the payment path (ADR-0012) | redis, postgres, Ollama | none | heartbeat file checked by the compose health check |
 | `incidents` | `api/` image, command `python -m app.incidents` | Incident detector (group `incidents`, REL-34, ADR-0014): reads `payment.routed` events and opens an incident when the router starts avoiding a processor, records `recovered_at` when health returns, never resolves; part of the default stack, never in the worker | redis, postgres | none | heartbeat file (`/tmp/incidents-heartbeat`) checked by the compose health check |
+| `agent` | `api/` image, command `python -m app.agent` | Operations agent (REL-70, [ADR-0019](../decisions/0019-phase-6-operations-agent.md), [ops-agent](ops-agent.md)): polls postgres for unresolved incidents, starts one run each and works it in fixed steps (detect, gather, classify, recommend) under a lease, asking the local model for a cross-checked classification and falling back to rules; writes `agent_runs`, `agent_steps` and `agent_actions`, expires pending actions that are past their time or no longer allowed and closes routing holds that ended by time (REL-71; approval and the four allowlisted actions run in the `api` process on `POST /agent/runs/{id}/actions/{action_id}/approve`, never in the agent); never runs in the worker, the explainer or the api, reads no API key, never sends a payment description to the model; part of the default stack | postgres, Ollama (optional) | none | heartbeat file (`/tmp/agent-heartbeat`) checked by the compose health check |
 | `webhooks` | `api/` image, command `python -m app.webhooks` | Webhook delivery (group `webhooks`, REL-39, [ADR-0015](../decisions/0015-webhook-delivery-signing-and-target-allowlist.md)): stores one delivery per matching subscription with its bookkeeping, acknowledges after the commit, then a send loop posts each due delivery signed with `Relay-Signature`, retries with exponential backoff (at most 8 attempts) and cleans up old log rows; part of the default stack, never on the payment path, holds no API key | redis, postgres, subscriber URLs on the allowlist | none | heartbeat file (`/tmp/webhooks-heartbeat`) checked by the compose health check |
 | `webhook-sink` (profile `webhooks-demo`, optional) | `api/` image, command `uvicorn app.webhooks.sink:app --port 8200` | Demo subscriber (REL-39): records what Relay posts, verifies the signature when it has the secret, can fail the next N requests so retries can be shown; in memory only, no key, no database. See "Webhook demo sink" below | none | `127.0.0.1:8200` (loopback, for inspection) | `GET /health` |
 | `migrate` | `api/` image, command `alembic upgrade head` | One-off; exits 0 when the schema is current | postgres | none | exit code (`service_completed_successfully`) |
@@ -77,6 +79,8 @@ Named volumes: `pgdata` (postgres), `valkeydata` (Valkey), `api-logs` (the api's
 | F9 | Load generator, frontend server routes | simulator control API | Outage on or off, profiles, with `X-API-Key` | Part of the synthetic environment, not of Relay |
 | F11 | redis | incidents (group `incidents`) | `payment.routed` events; the detector re-reads the event row (`data.health`, `occurred_at`) from postgres | At-least-once and possibly late: it applies an event only if its id is newer than the last applied per processor, in one transaction with the change, and acknowledges after the commit, so duplicates, late entries and a crash between commit and ack change nothing ([ADR-0014](../decisions/0014-phase-2-incident-detection-and-observability-profile.md)) |
 | F10 | api | Ollama | On-request explanations (`GET /payments/{id}/explanation`) and regenerated ones (`POST /payments/{id}/explanation/regenerate`) | Same prompt rules and fallback as F8; the endpoint always answers |
+| F12 | agent | postgres | Polls for unresolved incidents without a run, claims runs under a lease and writes each step (`agent_steps`, with its attempt) and the pending action | One run per incident (unique constraint), no run waits forever (lease, three attempts), a result from an abandoned attempt is refused ([ops-agent](ops-agent.md) "Failure handling") |
+| F13 | agent | Ollama | A prompt of counts and processor facts for the classification: no payment description, no payment id, no transaction open during the call | Rules answer used when the model is down, slow or disagrees; the run completes either way ([ADR-0019](../decisions/0019-phase-6-operations-agent.md)) |
 
 The worker and the explainer read the same stream through two consumer groups, in separate containers, so explanation work never delays payment processing; a REL-25 test proves it with a hanging fake model. Messages left pending by a crashed consumer are reclaimed with `XAUTOCLAIM` after an idle timeout. The stream is trimmed with an approximate `MAXLEN`; recovery always reads PostgreSQL, never old stream entries.
 
@@ -84,9 +88,9 @@ The worker and the explainer read the same stream through two consumer groups, i
 
 1. `postgres` and `redis` become healthy.
 2. `migrate` runs and exits 0.
-3. `api`, `publisher`, `explainer`, `incidents`, `webhooks` and `simulator` start after `migrate` (and healthy `postgres` and `redis`); `worker` also waits for a healthy `simulator`; `frontend` starts after `api` is healthy.
+3. `api`, `publisher`, `explainer`, `incidents`, `webhooks` and `simulator` start after `migrate` (and healthy `postgres` and `redis`); `agent` starts after `migrate` and healthy `postgres`; `worker` also waits for a healthy `simulator`; `frontend` starts after `api` is healthy.
 
-On `SIGTERM` the worker, the explainer, the incident detector and the webhooks consumer stop reading new messages, finish the current one (or leave it pending for reclaim) and exit; the publisher finishes its current batch. Worker, explainer, incidents, webhooks and publisher have `stop_grace_period: 15s`. The explainer touches its heartbeat after every entry, so a backlog of slow model calls cannot make the health check fail. After a crash, `restart: unless-stopped` brings a service back and pending messages are reclaimed. `docker compose up -d --wait` returns only when every long-running container is healthy (REL-48).
+On `SIGTERM` the worker, the explainer, the incident detector, the agent and the webhooks consumer stop reading new messages, finish the current one (or leave it pending for reclaim) and exit; the publisher finishes its current batch. Worker, explainer, incidents, agent, webhooks and publisher have `stop_grace_period: 15s`. The explainer touches its heartbeat after every entry, so a backlog of slow model calls cannot make the health check fail. After a crash, `restart: unless-stopped` brings a service back and pending messages are reclaimed. `docker compose up -d --wait` returns only when every long-running container is healthy (REL-48).
 
 ## Configuration
 
@@ -97,17 +101,21 @@ Settings come from the shell or the repository's env file (only the example file
 | `RELAY_API_KEY` | none (required) | api, explainer (settings), frontend server routes, simulator control API, load generator, health checks and `scripts/smoke_stack.py` |
 | `API_URL` | `http://api:8000` | frontend server routes |
 | `SIMULATOR_CONTROL_URL` | `http://simulator:8101` | frontend server routes (demo outage switch) |
-| `DATABASE_URL` | `postgresql+psycopg://relay:relay@postgres:5432/relay` | api, worker, explainer, incidents, webhooks, publisher, migrate, reporting |
+| `DATABASE_URL` | `postgresql+psycopg://relay:relay@postgres:5432/relay` | api, worker, explainer, incidents, agent, webhooks, publisher, migrate, reporting |
 | `TEST_DATABASE_URL` | `.../relay_test` | tests only |
 | `TEST_REDIS_URL` | `redis://redis:6379/1` | tests only (flushed between tests) |
 | `REDIS_URL` | `redis://redis:6379/0` (Valkey speaks the same protocol) | api, worker, explainer, incidents, webhooks, publisher |
 | `SIMULATOR_URL` | `http://simulator:8100` | worker |
-| `OLLAMA_URL`, `OLLAMA_MODEL` | `http://host.docker.internal:11434`, `granite3.3:2b` | explainer, api |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | `http://host.docker.internal:11434`, `granite3.3:2b` | explainer, api, agent |
+| `AGENT_POLL_SECONDS`, `AGENT_RECHECK_SECONDS`, `AGENT_LEASE_SECONDS` | `2`, `30`, `60` | agent: the poll interval; how long a `waiting` run without a pending action rests before it is evaluated again; how long a run claim lasts before another attempt may take it over (renewed between steps) |
+| `AGENT_RUN_RETENTION_DAYS` | `30` | agent: finished runs of resolved incidents older than this are deleted (checked hourly) |
+| `AGENT_MODEL_TIMEOUT_SECONDS` | `20` | agent: timeout of one model call (a timeout or error uses the rules answer with its `fallback_reason`) |
+| `AGENT_HEARTBEAT_PATH` | `/tmp/agent-heartbeat` | agent (not passed by compose; the default is what the health check reads) |
 | `BASELINE_RESULTS_PATH` | `/app/baseline/results.json` | api (the REL-30 results file, mounted read-only by compose; absent means the baseline is unavailable, REL-37) |
 | `ROUTING_STRATEGY` | `rules` (`static` for the baseline; any name in the strategy registry, an unknown one means `rules`; see [routing-experiments](routing-experiments.md)) | worker, api (health report) |
 | `PROCESSOR_TIMEOUT_SECONDS` | `5` | worker, sweeper, reporting, simulator (answers stay below it; an injected timeout answers after it) |
 | `SWEEP_TIMEOUT_GRACE_SECONDS` | `5` | sweeper, reporting: fails an attempt only after the processor timeout plus this grace ([ADR-0011](../decisions/0011-phase-1-build-decisions.md)) |
-| `REDRIVE_AFTER_SECONDS` | `30` | sweeper, reporting |
+| `REDRIVE_AFTER_SECONDS` | `30` | sweeper, reporting; api and agent too (REL-71): a payment re-driven within this wait is not re-drivable by the agent, so a re-drive is never repeated while its payments are in flight |
 | `SWEEP_INTERVAL_SECONDS` | `5` | sweeper |
 | `KEY_CLEANUP_INTERVAL_SECONDS` | `60` | sweeper (worker) |
 | `RECLAIM_IDLE_MS` | `30000` | worker (the explainer uses the same default in code) |

@@ -23,6 +23,14 @@ Four strategies are registered (`rules` and `static` by `app/routing/router.py`,
 | `adaptive` | Thompson sampling over recent outcomes (below), reason `adaptive` | yes, exactly as `rules` (`retry`, to the other processor) |
 | `hybrid` | `rules`, except inside the degraded zone, where the `adaptive` sampler decides (below) | yes, exactly as `rules` |
 
+**Holds (REL-71).** `rules`, `adaptive` and `hybrid` check for an active routing hold first (`app/routing/holds.py`,
+`routing_holds` in [data-model.md](data-model.md)). A held processor gets no new payment while the other is `preferred`:
+the payment goes to the other with reason `held` and `data.hold` naming the held processor, and `data.health` as in
+`rules`. When the other is `unknown` or `avoided` the hold is ignored, so it can never leave no usable processor. A hold
+on an `avoided` A with B `preferred` is reported as `held`, not `failover`. `static` ignores holds (it stands for
+routing without Relay), and retries (`decide_retry`) are unchanged: a retry always goes to the other processor of the
+failed attempt. The hold is read from PostgreSQL in the session the router already uses, so no process keeps state.
+
 An unknown or empty `ROUTING_STRATEGY` means `rules`, as before, and `rules` stays the default. The retry target
 (`decide_retry`) is shared. A strategy is added by calling `registry.register(Strategy(...))` from its own module
 (imported in `registry._load_built_ins`) and adding its routed reason; the worker does not change.

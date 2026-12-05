@@ -11,10 +11,13 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test --config playwright.config.ts"
+    "e2e": "playwright test --config playwright.config.ts",
+    "build:replay": "node scripts/build-replay.mjs",
+    "serve:replay": "node scripts/serve-replay.mjs",
+    "e2e:replay": "playwright test --config playwright.replay.config.ts"
   },
   "dependencies": {
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -27,7 +30,7 @@
     "@types/react": "19.3.0",
     "@vitejs/plugin-react": "6.1.1",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "jsdom": "30.1.1",
     "prettier": "3.9.9",
     "typescript": "5.9.3",

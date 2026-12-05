@@ -41,6 +41,7 @@ export const FALLBACK_WORDS: Record<string, string> = {
 /** Plain words for a routed reason that is more than a code; the label is text, never colour (AGENTS.md). */
 const ROUTED_REASON_WORDS: Record<string, string> = {
   adaptive: "adaptive: chosen from recent processor outcomes",
+  held: "held: the processor was put on hold by an approved action",
 };
 
 /** The suffix after an event type in a timeline line: the stored reason in brackets, in words where one exists. */

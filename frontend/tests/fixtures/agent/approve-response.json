@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "body": {
+    "id": "c2a3dc76-bf5d-4ec2-a058-f3ecbf8bdffe",
+    "kind": "triage_incident",
+    "params": {},
+    "status": "executed",
+    "is_final": true,
+    "rationale": "The incident is detected, so the first step is to triage it.",
+    "confidence": "high",
+    "proposed_at": "2026-11-16T02:57:31.346Z",
+    "expires_at": "2026-11-16T03:27:31.346Z",
+    "decided_at": "2026-11-16T02:58:07.602Z",
+    "decided_by": "console",
+    "decision_reason": null,
+    "executed_at": "2026-11-16T02:58:07.602Z",
+    "result": {
+      "at": "2026-11-16T02:58:07.602Z",
+      "status": "triaged",
+      "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+    },
+    "model_wording": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity."
+  }
+}

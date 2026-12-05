@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse, Response
 from redis import Redis
 from sqlalchemy import create_engine, text
 
+from .agent.holds_router import router as holds_router
+from .agent.router import router as agent_router
 from .analytics.router import router as analytics_router
 from .api.explanations import router as explanations_router
 from .api.payments import router as payments_router
@@ -51,6 +53,8 @@ app.include_router(payments_router)
 app.include_router(explanations_router)
 app.include_router(processors_router)
 app.include_router(incidents_router)
+app.include_router(agent_router)
+app.include_router(holds_router)
 app.include_router(analytics_router)
 app.include_router(webhooks_router)
 

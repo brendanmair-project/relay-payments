@@ -32,6 +32,7 @@ HEALTHY_SERVICES = (
     "worker",
     "explainer",
     "incidents",
+    "agent",
     "webhooks",
     "simulator",
     "frontend",

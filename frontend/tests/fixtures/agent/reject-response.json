@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": {
+    "id": "e939ae0f-20b1-4a12-a9e8-4614b0fc4c5b",
+    "kind": "hold_processor",
+    "params": {
+      "minutes": 10,
+      "processor": "A"
+    },
+    "status": "rejected",
+    "is_final": true,
+    "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+    "confidence": "high",
+    "proposed_at": "2026-11-16T02:58:11.377Z",
+    "expires_at": "2026-11-16T03:28:11.377Z",
+    "decided_at": "2026-11-16T02:58:11.744Z",
+    "decided_by": "console",
+    "decision_reason": "Fixture: rejected to capture the shape",
+    "executed_at": null,
+    "result": null,
+    "model_wording": null
+  }
+}

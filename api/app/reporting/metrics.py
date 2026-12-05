@@ -280,6 +280,15 @@ RECOVERED_DEFINITION = (
     "never summed across currencies. A payment captured on its first attempt, or one that failed on every attempt, "
     "is not counted."
 )
+PROTECTED_REASONS = ("failover", "held")
+PROTECTED_LABEL = "estimated: without failover these payments would have gone to the failing processor"
+PROTECTED_DEFINITION = (
+    "Payments protected by failover: a payment whose first attempt was routed straight to a healthy processor while "
+    "the other was avoided (routed reason failover) or held (reason held), and that was captured. The count and the "
+    "captured amount in minor units per currency, never summed across currencies. It is an estimate: it assumes "
+    "each of these payments would have failed on the avoided processor. A payment that failed an attempt and was "
+    "captured on a later one is rescued, not protected, so the two figures never count the same payment."
+)
 
 
 def money_saved(payments: Sequence[PaymentRow], events: Sequence[EventRow]) -> dict[str, Any]:
@@ -288,6 +297,8 @@ def money_saved(payments: Sequence[PaymentRow], events: Sequence[EventRow]) -> d
     counts = dict.fromkeys(MONEY_PATHS, 0)
     money: dict[str, dict[str, int]] = {path: defaultdict(int) for path in MONEY_PATHS}
     total: dict[str, int] = defaultdict(int)
+    protected_count = 0
+    protected_money: dict[str, int] = defaultdict(int)
     explained_failures = 0
     saved_micros = 0
     for payment in payments:
@@ -301,6 +312,10 @@ def money_saved(payments: Sequence[PaymentRow], events: Sequence[EventRow]) -> d
                 counts[reason] += 1
                 money[reason][payment.currency] += payment.amount_minor
                 total[payment.currency] += payment.amount_minor
+            first_routed = _routed_for(items, 1)
+            if first_routed is not None and first_routed.reason in PROTECTED_REASONS and captured.attempt_no == 1:
+                protected_count += 1
+                protected_money[payment.currency] += payment.amount_minor
         final = _first(items, "payment.final")
         if final is not None and final.data.get("outcome") in ("declined", "failed"):
             explained = next(
@@ -324,6 +339,13 @@ def money_saved(payments: Sequence[PaymentRow], events: Sequence[EventRow]) -> d
                 path: {"count": counts[path], "amount_minor_by_currency": dict(sorted(money[path].items()))}
                 for path in MONEY_PATHS
             },
+        },
+        "protected_by_failover": {
+            "count": protected_count,
+            "amount_minor_by_currency": dict(sorted(protected_money.items())),
+            "estimated": True,
+            "label": PROTECTED_LABEL,
+            "definition": PROTECTED_DEFINITION,
         },
         "revenue_recovered": {
             "amount_minor_by_currency": dict(sorted(total.items())),

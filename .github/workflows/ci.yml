@@ -1,12 +1,30 @@
 # CI for Relay (REL-13). Scope, tools and minute budget: docs/decisions/0007-development-tooling-and-ci-scope.md.
 # Minute rules (ADR-0012, workspace projects/README.md): branch pushes run only on main because pull requests cover
 # branches, every job has timeout-minutes, and images are pinned exactly (maintenance/test-project-hygiene.ps1); the runner is pinned too.
+# December 2026 savings (branch ci-minute-savings): a change that touches only documentation (paths-ignore below) starts no run
+# at all, on a push or on a pull request; the weekly run still scans the whole history for secrets (secrets-weekly), which
+# covers the skipped documentation pushes; Semgrep runs on pull requests and manual runs only, not again after the merge to main.
+# The docs_only step in `changes` stays as a backstop for a push that paths-ignore does not catch (api/tests/test_ci_docs_only.py).
+# Second cut: the push to main after a merge reruns nothing the pull request already ran. The merged pull request ran the tests
+# on its merge commit, so a push now runs only the secret scan (the cheap post-merge check); the dependency audit runs on pull
+# requests, the Monday schedule and manual runs, never on a push. The weekly run keeps the audit and the full-history secret scan,
+# so nothing goes unchecked for more than a week.
 name: CI
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "CHANGELOG*"
+      - "HANDOFF*"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "CHANGELOG*"
+      - "HANDOFF*"
   schedule:
     - cron: "0 6 * * 1" # weekly dependency audit, Monday 06:00 UTC
   workflow_dispatch:
@@ -21,6 +39,8 @@ permissions:
 jobs:
   changes:
     name: Detect changed areas
+    # Nothing downstream runs on a push to main any more, so the classification is skipped there.
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -29,6 +49,7 @@ jobs:
       frontend: ${{ steps.diff.outputs.frontend }}
       stack: ${{ steps.diff.outputs.stack }}
       sdk: ${{ steps.diff.outputs.sdk }}
+      agent_eval: ${{ steps.diff.outputs.agent_eval }}
       docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,12 +86,14 @@ jobs:
           flag simulator '^(simulator/|scripts/|\.github/workflows/)'
           flag frontend '^(frontend/|\.github/workflows/)'
           flag sdk '^(sdk/|\.github/workflows/)'
+          # The agent evaluation scorer runs on the recorded runs when they, the scorer, the labels, the load scenarios or the agent code change (REL-74).
+          flag agent_eval '^(eval/|docs/evaluation/agent-eval/|docs/evaluation/agent-evaluation\.md|scripts/agent_eval\.py|simulator/generator/|api/app/agent/|\.github/workflows/)'
           flag stack '^(api/|simulator/|frontend/|scripts/|docker-compose\.yml|\.env\.example|\.github/workflows/)'
 
   backend:
     name: Backend lint, types, tests
     needs: changes
-    if: needs.changes.outputs.api == 'true' && github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.api == 'true' && github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -114,7 +137,7 @@ jobs:
   simulator:
     name: Simulator lint and tests
     needs: changes
-    if: needs.changes.outputs.simulator == 'true' && github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.simulator == 'true' && github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -139,7 +162,7 @@ jobs:
   sdk:
     name: SDK lint, types, tests
     needs: changes
-    if: needs.changes.outputs.sdk == 'true' && github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.sdk == 'true' && github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -161,7 +184,7 @@ jobs:
   frontend:
     name: Frontend lint, types, tests, build
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' && github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.frontend == 'true' && github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -184,6 +207,19 @@ jobs:
   secrets:
     name: Secret scan
     if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose --exit-code 1
+
+  secrets-weekly:
+    # Documentation-only pushes start no run (paths-ignore), so the weekly run scans the full history instead.
+    name: Secret scan (weekly, full history)
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -241,11 +277,32 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail 200
 
+  agent-eval:
+    name: Agent evaluation scorer (recorded runs, no model)
+    needs: changes
+    if: needs.changes.outputs.agent_eval == 'true' && github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # deepeval sends telemetry unless told not to (ADR-0019 decision 9); the scorer needs no network or API key.
+      DEEPEVAL_TELEMETRY_OPT_OUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: eval/requirements.txt
+      - run: pip install -r eval/requirements.txt
+      - name: Score the recorded runs and check the report
+        run: python -m pytest eval && python eval/report.py --check
+
   audit:
     name: Dependency audit
     needs: changes
-    # Every run, not only lock-file changes: new advisories appear against unchanged pins (2026-10-26, ADR-0007 amendment).
-    if: always() && needs.changes.outputs.docs_only != 'true'
+    # Every pull request and the Monday schedule, not only lock-file changes: new advisories appear against unchanged pins
+    # (2026-10-26, ADR-0007 amendment). Not on a push to main: the merged pull request ran it and the schedule reruns it weekly.
+    if: always() && needs.changes.outputs.docs_only != 'true' && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -259,13 +316,17 @@ jobs:
       - run: pip install pip-audit==2.10.1
       # The dev files include the runtime ones; the api image ships its test dependencies too (ADR-0011).
       - run: pip-audit -r api/requirements-dev.txt -r simulator/requirements-dev.txt
+      # The evaluation environment is isolated (ADR-0019 decision 9) and pins its own pytest, so it is audited on its own:
+      # resolved together with the api requirements, pip cannot install both pins.
+      - run: pip-audit -r eval/requirements.txt
       - run: npm audit --audit-level=high
         working-directory: frontend
 
   semgrep:
-    name: Static security analysis (Semgrep)
+    name: Static security analysis (Semgrep, pull requests and manual runs)
     needs: changes
-    if: github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true'
+    # Not on a push to main: the pull request that was merged already ran it on the same content.
+    if: github.event_name != 'schedule' && github.event_name != 'push' && needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

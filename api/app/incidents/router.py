@@ -15,13 +15,14 @@ from app.db.models import Incident, IncidentPayment
 from app.errors import ApiError
 from app.incidents.detector import open_incident
 from app.incidents.linking import link_failures, load_facts, lookback
-from app.incidents.state import TRIAGED, can_transition
 from app.incidents.summary_store import (
     IncidentNotFoundError,
     StoredSummary,
     latest_summary,
     summarize_incident,
 )
+from app.incidents.transitions import InvalidTransitionError, TransitionNotFoundError
+from app.incidents.transitions import transition_incident as move_incident
 from app.metrics import INCIDENTS_OPENED
 
 router = APIRouter()
@@ -228,16 +229,12 @@ def create_incident(body: IncidentCreate, request: Request) -> IncidentResponse:
 def transition_incident(incident_id: str, body: TransitionRequest, request: Request) -> IncidentResponse:
     iid = _incident_id(incident_id)
     with Session(request.app.state.engine) as session, session.begin():
-        row = session.scalar(sa.select(Incident).where(Incident.id == iid).with_for_update())
-        if row is None:
-            raise ApiError(404, "not_found", "incident not found")
-        if not can_transition(row.status, body.to):
-            raise ApiError(409, "invalid_incident_transition", f"cannot move from {row.status} to {body.to}")
-        updates: dict[str, Any] = {"status": body.to}
-        updates["triaged_at" if body.to == TRIAGED else "resolved_at"] = datetime.now(UTC)
-        for key, value in updates.items():
-            setattr(row, key, value)
-        session.flush()
+        try:
+            row = move_incident(session, iid, body.to)
+        except TransitionNotFoundError:
+            raise ApiError(404, "not_found", "incident not found") from None
+        except InvalidTransitionError as invalid:
+            raise ApiError(409, "invalid_incident_transition", str(invalid)) from None
         response = _body(row)
     return response
 

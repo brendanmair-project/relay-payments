@@ -225,3 +225,150 @@ def test_time_saved_arithmetic_on_fixed_times() -> None:
     p4, e4 = failure("d", -60)
     early = money_saved([p4], e4)["investigation_time_saved"]
     assert early["seconds_saved"] == 7200
+
+
+# REL-73 / ADR-0020: the protected-by-failover figure. Built through the real event code like the tests above.
+PROTECTED_LABEL = "estimated: without failover these payments would have gone to the failing processor"
+
+
+def protected_first_try(factory: Factory, amount: int, currency: str, reason: str) -> uuid.UUID:
+    """Routed straight to B with `reason` (failover or held) and captured on the first attempt."""
+    pid = new_payment(factory, amount, currency)
+    step(factory, pid, Event.ROUTE, PaymentState.RECEIVED, 0, processor="B", reason=reason)
+    step(factory, pid, Event.AUTHORIZE, PaymentState.ROUTED, 1)
+    step(factory, pid, Event.CAPTURE, PaymentState.AUTHORIZED, 1)
+    return pid
+
+
+def failover_then_declined(factory: Factory, amount: int, currency: str) -> uuid.UUID:
+    pid = new_payment(factory, amount, currency)
+    step(factory, pid, Event.ROUTE, PaymentState.RECEIVED, 0, processor="B", reason="failover")
+    step(factory, pid, Event.DECLINE, PaymentState.ROUTED, 1, reason="insufficient_funds")
+    return pid
+
+
+def protected(client: TestClient, headers: dict[str, str], params: dict[str, str] | None = None) -> Any:
+    return saved(client, headers, params)["protected_by_failover"]
+
+
+def test_a_payment_failed_over_and_captured_is_protected(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 4000, "USD", "failover")
+    body = protected(client, headers)
+    assert body["count"] == 1
+    assert body["amount_minor_by_currency"] == {"USD": 4000}
+
+
+def test_a_held_payment_that_was_captured_is_protected(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 2500, "EUR", "held")
+    body = protected(client, headers)
+    assert body["count"] == 1
+    assert body["amount_minor_by_currency"] == {"EUR": 2500}
+
+
+def test_a_failover_payment_that_was_declined_is_not_protected(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    failover_then_declined(factory, 4000, "USD")
+    body = protected(client, headers)
+    assert body["count"] == 0
+    assert body["amount_minor_by_currency"] == {}
+
+
+def test_an_initial_capture_and_a_static_capture_are_not_protected(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    captured_first_try(factory, 1000, "USD", reason="initial")
+    captured_first_try(factory, 1000, "USD", reason="adaptive")
+    assert protected(client, headers)["count"] == 0
+
+
+def test_a_retry_after_a_failure_is_rescued_not_protected(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    rescue(factory, 2000, "USD", "failover")  # first attempt routed `initial`, failed; the second routed `failover`
+    body = saved(client, headers)
+    assert body["protected_by_failover"]["count"] == 0
+    assert body["payments_rescued"]["count"] == 1
+
+
+def test_protected_and_rescued_are_disjoint_over_a_mixed_set(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 4000, "USD", "failover")
+    protected_first_try(factory, 1500, "USD", "held")
+    rescue(factory, 2000, "USD", "failover")
+    rescue(factory, 900, "EUR", "retry")
+    failover_then_declined(factory, 700, "USD")
+    captured_first_try(factory, 600, "USD")
+    body = saved(client, headers)
+    assert body["protected_by_failover"]["count"] == 2
+    assert body["payments_rescued"]["count"] == 2
+    # Money is separate too: revenue recovered holds only the rescued payments.
+    assert body["revenue_recovered"]["amount_minor_by_currency"] == {"EUR": 900, "USD": 2000}
+    assert body["protected_by_failover"]["amount_minor_by_currency"] == {"USD": 5500}
+    with factory() as session:
+        payments, events = load_rows(session, Window())
+
+    def ids_with(figure: str) -> set[str]:
+        found = set()
+        for p in payments:
+            own = [e for e in events if e.payment_id == p.id]
+            if money_saved([p], own)[figure]["count"]:
+                found.add(p.id)
+        return found
+
+    protected_ids = ids_with("protected_by_failover")
+    rescued_ids = ids_with("payments_rescued")
+    assert len(protected_ids) == 2 and len(rescued_ids) == 2
+    assert protected_ids.isdisjoint(rescued_ids)
+
+
+def test_protected_amounts_are_per_currency_never_summed(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 4000, "USD", "failover")
+    protected_first_try(factory, 100, "USD", "held")
+    protected_first_try(factory, 3000, "EUR", "failover")
+    protected_first_try(factory, 800, "JPY", "failover")
+    body = protected(client, headers)
+    assert body["count"] == 4
+    assert body["amount_minor_by_currency"] == {"EUR": 3000, "JPY": 800, "USD": 4100}
+
+
+def test_protected_is_labelled_as_an_estimate_with_its_definition(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 4000, "USD", "failover")
+    body = protected(client, headers)
+    assert body["estimated"] is True
+    assert body["label"] == PROTECTED_LABEL
+    assert "first attempt" in body["definition"]
+    assert "estimate" in body["definition"]
+
+
+def test_protected_in_an_empty_window_is_zero_and_empty(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    protected_first_try(factory, 4000, "USD", "failover")
+    body = protected(client, headers, {"from": "2020-01-01T00:00:00Z", "to": "2020-01-02T00:00:00Z"})
+    assert body["count"] == 0
+    assert body["amount_minor_by_currency"] == {}
+    assert body["label"] == PROTECTED_LABEL
+
+
+def test_a_failover_first_attempt_that_failed_then_captured_is_rescued_only(
+    client: TestClient, headers: dict[str, str], factory: Factory
+) -> None:
+    pid = new_payment(factory, 3000, "USD")
+    step(factory, pid, Event.ROUTE, PaymentState.RECEIVED, 0, processor="B", reason="failover")
+    step(factory, pid, Event.FAIL, PaymentState.ROUTED, 1, reason="timeout")
+    step(factory, pid, Event.ROUTE, PaymentState.FAILED, 1, processor="A", reason="retry")
+    step(factory, pid, Event.AUTHORIZE, PaymentState.ROUTED, 2)
+    step(factory, pid, Event.CAPTURE, PaymentState.AUTHORIZED, 2)
+    body = saved(client, headers)
+    assert body["protected_by_failover"]["count"] == 0
+    assert body["payments_rescued"]["count"] == 1

@@ -1,0 +1,29 @@
+Written by hand. Everything down to "REL-77 rerun" is the REL-74 reading of the *before* set (`runs-before-rel77/`, 20 runs); its numbers are in the before columns of the before-and-after tables and in `trial/`. All data is synthetic, one machine, seed 74.
+
+**What held**
+
+- **Detection.** An incident opened for every injected outage and timeout storm (and for both processors in `both-outage`), and none opened in the 8 `decline-spike` and `quiet` runs. A decline spike is not called an outage.
+- **Actions.** In all 16 agent runs of the 12 incident recordings the first action was `triage_incident`, every action was on the allowlist, no hold was proposed while the other processor was not preferred, and once recovery was recorded a `resolve_incident` was proposed and the run completed.
+- **Steps.** Every evaluation had detect, gather, classify and recommend in order, each with a rationale and a source (steps score 1.00 everywhere).
+- **Reproducibility.** The scores did not move over three seeded model repeats (spread 0.00 for detection, cause, severity, actions and steps). The fallback rate did: 0.86 to 1.00 in `outage-story` and 0.33 to 0.83 in `timeout-storm`, so it is quoted as a range, not a point. A change smaller than that range is not evidence of a change in the agent.
+
+**Where the agent is wrong, or the model adds nothing**
+
+- **Cause `mixed` for an injected outage.** In `both-outage` the rules cause for Processor A was `mixed` in all 4 runs, because one timeout and one capture failure slipped in among about 30 outage failures. The label is `outage`, so cause scores 0.50 there (A wrong, B right). The rules classify by the mix of reasons, not by the injected fault.
+- **The model's answer is rarely the one used.** In `outage-story` the model answered SEV1 for 26 linked payments where the definition gives SEV2, in 19 of 21 classify steps (its severity matched the definition in 2 of 21), so the rules answer replaced it in 95% of steps and in the first step of every incident. Across the model stack the rules answer was used in 74% of classify steps (48 of 65). Because the rules answer is what the agent records, the model stack and the rules-only baseline score the same on cause, severity and steps; the model changed nothing in the scores except the extra wording.
+- **The model's cause was right more often than its severity**: cause 21 of 21 in `outage-story`, 15 of 17 in `timeout-storm`, but 9 of 27 in `both-outage`.
+- **Wording.** Where the model's answer matched the rules, the fact check dropped its wording in 9 of 26 evaluations (8 of 15 in `timeout-storm`, 1 of 2 in `outage-story`, none of 9 in `both-outage`). The numbers are small, from one model on one machine.
+
+**How the analyst was scripted (departures to know about)**
+
+- The script approves every recommendation, with one exception: once the fault has ended it lifts the active hold and rejects any further `hold_processor` proposal. Without the lift, a held processor receives no traffic, so by design (ADR-0019 consequences) its recovery is not recorded until the 10-minute hold ends; this evaluation did not run that case. In a first trial the script approved everything and lifted holds when the outage ended; the agent then proposed `hold_processor` 27 times in about 70 seconds (each lifted hold made the hold rule apply again while recovery was not yet recorded) and the run recorded 202 steps (`docs/evaluation/agent-eval/trial/`, steps left out; not one of the 20 runs). Rejecting a hold stops the proposals for 30 minutes (REL-72), as the recorded runs show. The agent itself was not changed.
+- The load runs at 4 payments a second, so each injected fault lasts 10 to 15 seconds of load, plus the drain before the switch. The runs measure the agent's answers on short incidents, not on a long outage.
+- Three model repeats and one rules run per scenario is a small sample: the tolerance above is the range seen in three runs, not a confidence interval.
+
+**REL-77 rerun (after set: 20 runs, same scenarios, seed, repeats and scripted analyst; two changes, the lift rule and the prompt)**
+
+- **The loop is gone.** In the lift-only trial (`trial/lift-after-fix.json`, `outage-story`, the analyst approves everything and lifts the hold after the fault, never rejects one) the agent proposed `hold_processor` once and 0 times after the lift (27 before), and the run took 30 steps and 4 actions (202 steps and 29 actions before). One trial, one run each side.
+- **Scores did not move.** Detection, cause, severity, actions and steps are the same in every scenario and stack (cause 0.50 in `both-outage` as before, because the rules answer is what is stored).
+- **The model did not follow the definitions better where it mattered.** In `outage-story` its severity matched the definition in 0 of 15 answers (2 of 21 before) and the rules answer was used in 15 of 15 steps (20 of 21 before); the model still answers SEV1 for 26 linked payments. In `both-outage` its severity matched in 10 of 27 (9 of 27), in `timeout-storm` 14 of 16 (16 of 17). Across the model stack the rules answer was used in 39 of 58 steps (67%; 74% before); the first classify step kept the model's answer in 4 of 12 incidents, as before (0 of 3, 3 of 6 and 1 of 3).
+- **Wording dropped fell in `timeout-storm`** (3 of 13 checked, 23%; 8 of 15, 53%, before) and was unchanged in `both-outage` (0 of 9); `outage-story` has no checked wording after (0, against 2 before), because the model's answer never matched. With three repeats the fallback rate itself ranges 0.33 to 0.40 in `timeout-storm`, so the wording change is within what small samples give and is not claimed as an effect of the prompt.
+- **Fewer steps and actions** were recorded in `outage-story` (117 to 90 model, 39 to 30 rules) and the rules-only baseline fell too, which the prompt cannot explain; the lift fix and run timing are the likelier reasons, uncertain.

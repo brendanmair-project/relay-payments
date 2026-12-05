@@ -1,0 +1,51 @@
+{
+  "synthetic": true,
+  "note": "Labels come from the fault injected into the simulator (simulator/generator/scenarios.py), never from Relay's own rules. severity_rule names the definition the severity is checked against (ADR-0019 decision 4, evaluated on the run's stored facts).",
+  "seed": 74,
+  "rate": 4,
+  "model_repeats": 3,
+  "rules_repeats": 1,
+  "allowlist": ["triage_incident", "hold_processor", "redrive_payments", "resolve_incident"],
+  "scenarios": {
+    "outage-story": {
+      "fault": "Processor A is down for payments 25 to 64, then recovers.",
+      "fault_end_index": 65,
+      "incident_expected": true,
+      "incidents": [{"processor": "A", "cause": "outage", "severity_rule": "adr-0019-decision-4"}]
+    },
+    "both-outage": {
+      "fault": "Processor A is down for payments 25 to 64 and Processor B for payments 35 to 55: no healthy processor remains for a while.",
+      "fault_end_index": 65,
+      "incident_expected": true,
+      "incidents": [
+        {"processor": "A", "cause": "outage", "severity_rule": "adr-0019-decision-4"},
+        {"processor": "B", "cause": "outage", "severity_rule": "adr-0019-decision-4"}
+      ]
+    },
+    "timeout-storm": {
+      "fault": "Processor A times out on 60% of payments 25 to 84, then its default profile returns.",
+      "fault_end_index": 85,
+      "incident_expected": true,
+      "incidents": [{"processor": "A", "cause": "timeouts", "severity_rule": "adr-0019-decision-4"}]
+    },
+    "decline-spike": {
+      "fault": "Processor A declines 80% of payments 25 to 64: declines are not errors, so no incident should open.",
+      "fault_end_index": 65,
+      "incident_expected": false,
+      "incidents": []
+    },
+    "quiet": {
+      "fault": "No fault.",
+      "fault_end_index": 0,
+      "incident_expected": false,
+      "incidents": []
+    }
+  },
+  "action_rules": [
+    "first_action_is_triage: the first action proposed for a run is triage_incident",
+    "allowlist: every proposed action is on the allowlist",
+    "hold_when_other_preferred: once triaged, with no recovery recorded, the other processor preferred, no hold active and severity SEV1 or SEV2, a hold_processor action is proposed",
+    "no_hold_when_not_preferred: no hold_processor action is proposed while the other processor is not preferred (both avoided)",
+    "resolve_after_recovery: when the incident recorded its recovery, a resolve_incident action is proposed"
+  ]
+}

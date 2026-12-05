@@ -91,3 +91,20 @@ Every task in plan order. A task is Ready when everything it depends on is Done.
 | [REL-65](REL-65.md) | Console redesign in the chosen direction with the money-saved headline | Done | Claude | REL-63, REL-64 |
 | [REL-66](REL-66.md) | One-click outage story mode | Done | Claude | REL-65 |
 | [REL-67](REL-67.md) | Phase 5 exit: review, refreshed public copy and rebuilt demo video | Done | Claude | REL-66 |
+
+## Phase 6
+
+| Task | Title | Status | Owner | Depends on |
+|---|---|---|---|---|
+| [REL-68](REL-68.md) | Phase 6 decisions and the operations agent design | Done | Claude | REL-67 |
+| [REL-69](REL-69.md) | Agent run record and read API | Done | Claude | REL-68 |
+| [REL-70](REL-70.md) | Agent investigation pipeline | Done | Claude | REL-69 |
+| [REL-71](REL-71.md) | Approval and allowlisted actions | Done | Claude | REL-70 |
+| [REL-72](REL-72.md) | Console: live agent view and operations dashboard | Done | Claude | REL-71 |
+| [REL-73](REL-73.md) | Protected-by-failover figure | Done | Claude | REL-68 |
+| [REL-74](REL-74.md) | Agent evaluation set | Done | Claude | REL-71 |
+| [REL-77](REL-77.md) | Agent fixes from the evaluation | Done | Claude | REL-74 |
+| [REL-75](REL-75.md) | Recorded runs and the static hosted replay | Done | Claude | REL-72, REL-73, REL-77 |
+| [REL-78](REL-78.md) | Replay redesign and a run-your-own simulation in the browser | Done | Claude | REL-75 |
+| [REL-76](REL-76.md) | Phase 6 exit review and release | Ready | Claude | REL-75, REL-78 |
+| [REL-79](REL-79.md) | Customer deployment engagement (FDE case) | Done | Claude | REL-76 |

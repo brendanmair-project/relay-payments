@@ -26,7 +26,8 @@ from app.db.models import PaymentEvent
 from app.domain.reasons import EventType, RoutedReason
 from app.routing import registry
 from app.routing.config import health_settings
-from app.routing.health import ERROR_REASONS, PROCESSORS
+from app.routing.health import ERROR_REASONS, PROCESSORS, compute_health
+from app.routing.holds import held_decision
 from app.routing.registry import RouteDecision, Strategy
 
 NAME = "adaptive"
@@ -103,6 +104,9 @@ def choose(seed: int, counts: dict[str, tuple[float, float]], prior: float) -> s
 
 
 def decide_adaptive(session: Session, payment: Any = None) -> RouteDecision:
+    held = held_decision(session, compute_health(session))  # an active hold comes first (REL-71)
+    if held is not None:
+        return held
     cfg = adaptive_settings()
     counts = posterior(session, cfg)
     pairs = {name: (p.successes, p.errors) for name, p in counts.items()}

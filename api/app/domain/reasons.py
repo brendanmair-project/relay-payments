@@ -28,6 +28,7 @@ class RoutedReason(StrEnum):
     RETRY = "retry"
     STATIC = "static"
     ADAPTIVE = "adaptive"
+    HELD = "held"
 
 
 class DeclinedReason(StrEnum):

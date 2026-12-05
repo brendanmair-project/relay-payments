@@ -1,0 +1,313 @@
+{
+  "id": "63918067-5508-4184-8887-02c5ab58e942",
+  "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+  "status": "waiting",
+  "is_final": false,
+  "attempt": 1,
+  "lease_expires_at": null,
+  "severity": "SEV2",
+  "cause": "mixed",
+  "confidence": "high",
+  "started_at": "2026-11-16T02:57:30.197Z",
+  "finished_at": null,
+  "steps": [
+    {
+      "seq": 9,
+      "attempt": 1,
+      "kind": "classify",
+      "inputs": {
+        "confidence": {
+          "cause": "mixed",
+          "agreement": "agree",
+          "failures_linked": 25
+        },
+        "failure_reasons": {
+          "outage": 24,
+          "timeout": 1
+        },
+        "linked_payments": 25,
+        "both_processors_avoided": false
+      },
+      "output": {
+        "cause": "mixed",
+        "source": "rules",
+        "severity": "SEV2",
+        "contradicted": "failover",
+        "model_answer": {
+          "cause": "mixed",
+          "severity": "SEV2",
+          "reasoning": "The incident involved both outages and timeouts (24 payments with outage, 1 payment with timeout), and there was no failover as recovery was already recorded. Processor A avoided 16 payments and preferred 44, while Processor B preferred 33 and had 32 unknown payments. This suggests a mix of issues and normal routing behavior, indicating a SEV2 severity as recovery was already in progress without any processor failure affecting all payments simultaneously."
+        }
+      },
+      "rationale": "Processor A: 25 linked payments (24 outage, 1 timeout); the cause by rules is mixed. Severity SEV2 because one processor failed while failover kept payments moving.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": "reasoning_contradiction",
+      "confidence": "high",
+      "duration_ms": 3263,
+      "created_at": "2026-11-16T02:58:11.366Z"
+    },
+    {
+      "seq": 10,
+      "attempt": 1,
+      "kind": "recommend",
+      "inputs": {
+        "cause": "mixed",
+        "status": "triaged",
+        "severity": "SEV2"
+      },
+      "output": {
+        "rule": "hold",
+        "action": "hold_processor",
+        "params": {
+          "minutes": 10,
+          "processor": "A"
+        },
+        "reused": false,
+        "action_id": "e939ae0f-20b1-4a12-a9e8-4614b0fc4c5b",
+        "expires_at": "2026-11-16T03:28:11.377Z",
+        "contradicted": "failover"
+      },
+      "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": "reasoning_contradiction",
+      "confidence": "high",
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:58:11.378Z"
+    },
+    {
+      "seq": 11,
+      "attempt": 1,
+      "kind": "decision",
+      "inputs": {
+        "by": "approval"
+      },
+      "output": {
+        "kind": "hold_processor",
+        "reason": "Fixture: rejected to capture the shape",
+        "status": "rejected",
+        "action_id": "e939ae0f-20b1-4a12-a9e8-4614b0fc4c5b",
+        "decided_at": "2026-11-16T02:58:11.744Z",
+        "decided_by": "console"
+      },
+      "rationale": "console rejected hold_processor: Fixture: rejected to capture the shape",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": null,
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:58:11.745Z"
+    },
+    {
+      "seq": 12,
+      "attempt": 1,
+      "kind": "detect",
+      "inputs": {
+        "attempt": 1,
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+      },
+      "output": {
+        "title": "Processor A is being avoided by routing",
+        "source": "rule",
+        "status": "triaged",
+        "opened_at": "2026-11-16T02:57:29.190Z",
+        "processor": "A",
+        "recovered_at": null
+      },
+      "rationale": "Incident triaged, opened 2026-11-16T02:57:29.190Z by the detector on Processor A.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": null,
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:58:13.436Z"
+    },
+    {
+      "seq": 13,
+      "attempt": 1,
+      "kind": "gather",
+      "inputs": {
+        "window": {
+          "end": "2026-11-16T02:58:13.416Z",
+          "start": "2026-11-16T02:56:29.190Z"
+        },
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+      },
+      "output": {
+        "source": "rule",
+        "status": "triaged",
+        "window": {
+          "end": "2026-11-16T02:58:13.416Z",
+          "start": "2026-11-16T02:56:29.190Z"
+        },
+        "opened_at": "2026-11-16T02:57:29.190Z",
+        "processor": "A",
+        "hold_active": false,
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67",
+        "recovered_at": null,
+        "health_samples": {
+          "A": {
+            "avoided": 16,
+            "unknown": 5,
+            "preferred": 44
+          },
+          "B": {
+            "unknown": 32,
+            "preferred": 33
+          }
+        },
+        "failure_reasons": {
+          "outage": 24,
+          "timeout": 1
+        },
+        "linked_payments": 25,
+        "recovery_recorded": false,
+        "redrivable_payments": 0,
+        "other_processor_state": "preferred",
+        "both_processors_avoided": false,
+        "recent_payments_by_status": {
+          "failed": 1,
+          "captured": 60,
+          "declined": 4
+        },
+        "routed_to_other_processor": 41
+      },
+      "rationale": "25 linked payments (24 outage, 1 timeout); 0 can be re-driven; recovery is not recorded; both processors avoided at once: no.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": null,
+      "confidence": null,
+      "duration_ms": 20,
+      "created_at": "2026-11-16T02:58:13.446Z"
+    },
+    {
+      "seq": 14,
+      "attempt": 1,
+      "kind": "classify",
+      "inputs": {
+        "confidence": {
+          "cause": "mixed",
+          "agreement": "agree",
+          "failures_linked": 25
+        },
+        "failure_reasons": {
+          "outage": 24,
+          "timeout": 1
+        },
+        "linked_payments": 25,
+        "both_processors_avoided": false
+      },
+      "output": {
+        "cause": "mixed",
+        "source": "rules",
+        "severity": "SEV2",
+        "contradicted": "both_processors",
+        "model_answer": {
+          "cause": "mixed",
+          "severity": "SEV2",
+          "reasoning": "The incident involved a mix of outages and timeouts, linked to 25 payments. Processor A avoided 16 and preferred 44, while Processor B preferred 33 and had 32 unknown. Although both processors avoided simultaneously, the incident was still handled without a complete outage, indicating a failover situation. This results in a SEV2 severity, as one processor failed while failover maintained payment processing."
+        }
+      },
+      "rationale": "Processor A: 25 linked payments (24 outage, 1 timeout); the cause by rules is mixed. Severity SEV2 because one processor failed while failover kept payments moving.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": "reasoning_contradiction",
+      "confidence": "high",
+      "duration_ms": 1146,
+      "created_at": "2026-11-16T02:58:14.602Z"
+    },
+    {
+      "seq": 15,
+      "attempt": 1,
+      "kind": "recommend",
+      "inputs": {
+        "cause": "mixed",
+        "status": "triaged",
+        "severity": "SEV2"
+      },
+      "output": {
+        "rule": "hold",
+        "action": "hold_processor",
+        "params": {
+          "minutes": 10,
+          "processor": "A"
+        },
+        "reused": false,
+        "action_id": "5d893e47-6588-4171-af0e-ca5d510e1ecf",
+        "expires_at": "2026-11-16T03:28:14.615Z",
+        "contradicted": "both_processors"
+      },
+      "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+      "source": "rules",
+      "model": null,
+      "fallback_reason": "reasoning_contradiction",
+      "confidence": "high",
+      "duration_ms": 0,
+      "created_at": "2026-11-16T02:58:14.616Z"
+    }
+  ],
+  "actions": [
+    {
+      "id": "c2a3dc76-bf5d-4ec2-a058-f3ecbf8bdffe",
+      "kind": "triage_incident",
+      "params": {},
+      "status": "executed",
+      "is_final": true,
+      "rationale": "The incident is detected, so the first step is to triage it.",
+      "confidence": "high",
+      "proposed_at": "2026-11-16T02:57:31.346Z",
+      "expires_at": "2026-11-16T03:27:31.346Z",
+      "decided_at": "2026-11-16T02:58:07.602Z",
+      "decided_by": "console",
+      "decision_reason": null,
+      "executed_at": "2026-11-16T02:58:07.602Z",
+      "result": {
+        "at": "2026-11-16T02:58:07.602Z",
+        "status": "triaged",
+        "incident_id": "9b554c8a-75c7-4853-b2f1-52832259cf67"
+      },
+      "model_wording": "The incident involved a mix of outages (24 payments) and timeouts (1 payment), and the system's recovery process was still ongoing (not yet recovered). The processors, A and B, had different routing health patterns, indicating a potential issue with the system's failover mechanism. Although no processor failed completely, the interplay of outages and timeouts, along with the ongoing recovery process, categorizes this incident as SEV2 severity."
+    },
+    {
+      "id": "e939ae0f-20b1-4a12-a9e8-4614b0fc4c5b",
+      "kind": "hold_processor",
+      "params": {
+        "minutes": 10,
+        "processor": "A"
+      },
+      "status": "rejected",
+      "is_final": true,
+      "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+      "confidence": "high",
+      "proposed_at": "2026-11-16T02:58:11.377Z",
+      "expires_at": "2026-11-16T03:28:11.377Z",
+      "decided_at": "2026-11-16T02:58:11.744Z",
+      "decided_by": "console",
+      "decision_reason": "Fixture: rejected to capture the shape",
+      "executed_at": null,
+      "result": null,
+      "model_wording": null
+    },
+    {
+      "id": "5d893e47-6588-4171-af0e-ca5d510e1ecf",
+      "kind": "hold_processor",
+      "params": {
+        "minutes": 10,
+        "processor": "A"
+      },
+      "status": "pending",
+      "is_final": false,
+      "rationale": "Processor A has no recorded recovery and Processor B is preferred, so hold A for 10 minutes and send new payments to B. A held processor gets no traffic, so its recovery cannot be recorded until the hold ends.",
+      "confidence": "high",
+      "proposed_at": "2026-11-16T02:58:14.615Z",
+      "expires_at": "2026-11-16T03:28:14.615Z",
+      "decided_at": null,
+      "decided_by": null,
+      "decision_reason": null,
+      "executed_at": null,
+      "result": null,
+      "model_wording": null
+    }
+  ]
+}

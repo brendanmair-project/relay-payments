@@ -14,7 +14,7 @@ Phase 5 is reviewed, the public repository shows the new console, and the demo v
 
 ## Unblocks
 
-- Nothing.
+- [REL-68](REL-68.md) Phase 6 decisions and the operations agent design
 
 ## Acceptance
 

@@ -88,5 +88,39 @@ SCENARIOS: dict[str, Scenario] = {
                 ProfileStep(200, "a", ProfileStep.default_profile("a")),
             ),
         ),
+        # REL-74: the agent evaluation set (labels in eval/scenarios.json come from these injected faults).
+        Scenario(
+            "both-outage",
+            "Agent evaluation: Processor A is down for payments 25 to 64 and Processor B for payments 35 to 55, so for "
+            "a while no healthy processor remains (A on before 25, B on before 35, B off before 56, A off before 65).",
+            default_count=90,
+            steps=(
+                ControlStep(25, "a", True),
+                ControlStep(35, "b", True),
+                ControlStep(56, "b", False),
+                ControlStep(65, "a", False),
+            ),
+        ),
+        Scenario(
+            "timeout-storm",
+            "Agent evaluation: Processor A times out on 60% of payments (timeout_rate 0.6) for payments 25 to 84, then "
+            "its default profile returns. A partial degradation, not an outage.",
+            default_count=120,
+            steps=(
+                ProfileStep(25, "a", {**ProfileStep.default_profile("a"), "timeout_rate": 0.6}),
+                ProfileStep(85, "a", ProfileStep.default_profile("a")),
+            ),
+        ),
+        Scenario(
+            "decline-spike",
+            "Agent evaluation: Processor A declines 80% of payments (decline_rate 0.8) for payments 25 to 64, then its "
+            "default profile returns. Declines are not processor errors, so no incident should open.",
+            default_count=90,
+            steps=(
+                ProfileStep(25, "a", {**ProfileStep.default_profile("a"), "decline_rate": 0.8}),
+                ProfileStep(65, "a", ProfileStep.default_profile("a")),
+            ),
+        ),
+        Scenario("quiet", "Agent evaluation: steady traffic with no injected fault.", default_count=60),
     )
 }
